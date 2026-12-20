@@ -73,8 +73,7 @@
     position: absolute;
     left: 0;
     right: 0;
-    top: 100%;
-    margin-top: 1.6rem;
+    bottom: calc(env(safe-area-inset-bottom, 0px) + clamp(2.5rem, 9vh, 5rem));
     display: flex;
     justify-content: center;
     pointer-events: none;
@@ -83,7 +82,7 @@
   }
   .brand img {
     display: block;
-    height: clamp(104px, 17vh, 150px);
+    height: clamp(52px, 8.5vh, 75px);
     width: auto;
     user-select: none;
     -webkit-user-select: none;
@@ -659,6 +658,21 @@
   .stage-frame { width: min(100%, calc((100vh - 130px) * 16 / 9)); aspect-ratio: 16 / 9; height: auto; border: 0; background: #000; }
   .stage-img { max-width: 100%; max-height: 100%; object-fit: contain; display: block; user-select: none; -webkit-user-select: none; touch-action: pan-y; }
 
+  /* Playground: previsualització petita + text */
+  .detail-exp { grid-template-columns: minmax(0, 560px) minmax(260px, 480px); justify-content: center; }
+  @media (max-width: 860px) { .detail-exp { grid-template-columns: 1fr; } }
+  .peek {
+    position: relative; display: block; width: 100%; aspect-ratio: 16 / 10; overflow: hidden;
+    border: 1px solid rgba(255, 255, 255, .28); background: #0b0b0b; cursor: pointer;
+    transition: border-color .25s ease, transform .28s var(--ease), box-shadow .28s ease;
+  }
+  .peek:hover, .peek:focus-visible { border-color: rgba(255, 255, 255, .6); transform: translateY(-3px); box-shadow: 0 14px 30px rgba(0, 0, 0, .55); }
+  .peek:focus-visible { outline: 2px solid var(--fg); outline-offset: 3px; }
+  .peek-frame { position: absolute; top: 0; left: 0; width: 1280px; height: 800px; border: 0; background: #fff; transform-origin: 0 0; pointer-events: none; }
+  .peek-hint { margin-top: .75rem; color: var(--muted); font-size: .88rem; }
+  .detail-info .desc { color: #dcdcdc; font-size: clamp(1rem, 1.6vw, 1.2rem); line-height: 1.55; }
+  .detail-info .domain { margin-top: 1.1rem; color: var(--muted); font-size: .95rem; letter-spacing: .02em; }
+
   /* ---------- Animacions ---------- */
   @keyframes rise {
     from { opacity: 0; transform: translateY(14px); }
@@ -683,6 +697,7 @@
     .typing i { animation-duration: 2.4s; }
     .heart-pop.go { animation: none; }
     .modal { animation: none; }
+    .peek:hover, .peek:focus-visible { transform: none; }
     .deck .post:hover, .mcard:hover { transform: none; }
     .act:hover, .send:not(:disabled):hover { transform: none; }
   }
@@ -716,10 +731,11 @@
 
       <div class="chips-extra" id="chipsExtra" role="group" aria-label="Related prompts"></div>
       <div class="chips" id="chips" role="group" aria-label="Suggested prompts"></div>
-      <div class="brand"><img src="data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNDkxIiBoZWlnaHQ9IjU3MCIgdmlld0JveD0iMTg2IDE3MSA0OTEgNTcwIiBmaWxsPSJub25lIiB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciPjxnPjxnPjxnPjxnIGNsaXAtcGF0aD0idXJsKCNjbGlwMikiPjxnIGNsaXAtcGF0aD0idXJsKCNjbGlwMSkiPjwvZz48L2c+PC9nPjxnPjxnIGNsaXAtcGF0aD0idXJsKCNjbGlwMSkiPjxwYXRoIHRyYW5zZm9ybT0ibWF0cml4KDEgMCAwIDEgMjQ5Ljg2OSAxNzkpIiBkPSJNMzc5LjUgMTg5Ljc1QzM3OS41IDI5NC41NDYgMjk0LjU0NiAzNzkuNSAxODkuNzUgMzc5LjVDODQuOTU0IDM3OS41IDAgMjk0LjU0NiAwIDE4OS43NUMwIDg0Ljk1NCA4NC45NTQgMCAxODkuNzUgMEMyOTQuNTQ2IDAgMzc5LjUgODQuOTU0IDM3OS41IDE4OS43NVoiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI0ZGRkZGRiIgc3Ryb2tlLXdpZHRoPSIzLjQzOCIgc3Ryb2tlLW1pdGVybGltaXQ9IjgiLz48L2c+PGcgY2xpcC1wYXRoPSJ1cmwoI2NsaXAxKSI+PHBhdGggdHJhbnNmb3JtPSJtYXRyaXgoMSAwIDAgMSAyMDkgMTc5KSIgZD0iTTAgMEwyMjcuMzM1IDBMMjI3LjMzNSAzNzkuNUwwIDM3OS41WiIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjRkZGRkZGIiBzdHJva2Utd2lkdGg9IjMuNDM4IiBzdHJva2UtbWl0ZXJsaW1pdD0iOCIvPjwvZz48ZyBjbGlwLXBhdGg9InVybCgjY2xpcDEpIj48cGF0aCB0cmFuc2Zvcm09Im1hdHJpeCgxIDAgMCAxIDQzNi4zMzUgMTgwLjgyNSkiIGQ9Ik0wIDBMMTkxLjY2NSAxODcuMTc1TDAgMzc1LjEyMUwwIDBaIiBmaWxsPSJub25lIiBzdHJva2U9IiNGRkZGRkYiIHN0cm9rZS13aWR0aD0iMy40MzgiIHN0cm9rZS1taXRlcmxpbWl0PSI4Ii8+PC9nPjwvZz48L2c+PGcgY2xpcC1wYXRoPSJ1cmwoI2NsaXAxKSI+PHBhdGggdHJhbnNmb3JtPSJtYXRyaXgoMSAwIDAgMSA1LjQzNSA2MzgpIiBkPSJNMTg3LjExOSA5NS42NkwxODcuMTE5IDMwLjg2TDIwMS45OTkgMzAuODZRMjA2LjM5OSAzMC44NiAyMDkuNjM5IDMxLjgyUTIxMi44NzkgMzIuNzggMjE1LjAzOSAzNC43OFEyMTcuMTk5IDM2Ljc4IDIxOC4yMzkgMzkuODZRMjE5LjI3OSA0Mi45NCAyMTkuMjc5IDQ3LjFRMjE5LjI3OSA1MS4xIDIxOC4yNzkgNTQuMDJRMjE3LjI3OSA1Ni45NCAyMTUuMjM5IDU4LjYyUTIxMy4xOTkgNjAuMyAyMDkuOTk5IDYwLjc4UTIxMy45MTkgNjEuNjYgMjE2LjMxOSA2My43OFEyMTguNzE5IDY1LjkgMjE5Ljg3OSA2OS4yMlEyMjEuMDM5IDcyLjU0IDIyMS4wMzkgNzcuMThRMjIxLjAzOSA4MS4zNCAyMjAuMDc5IDg0Ljc4UTIxOS4xMTkgODguMjIgMjE3LjA3OSA5MC42MlEyMTUuMDM5IDkzLjAyIDIxMS44NzkgOTQuMzRRMjA4LjcxOSA5NS42NiAyMDQuMzk5IDk1LjY2Wk0xOTYuMTU5IDg5LjE4TDIwMi4yMzkgODkuMThRMjA4LjMxOSA4OS4xOCAyMTAuMzU5IDg2LjM0UTIxMi4zOTkgODMuNSAyMTIuMzk5IDc3LjE4UTIxMi4zOTkgNzMuMSAyMTEuMzE5IDcwLjM0UTIxMC4yMzkgNjcuNTggMjA3Ljg3OSA2Ni4xOFEyMDUuNTE5IDY0Ljc4IDIwMS41MTkgNjQuNzhMMTk2LjE1OSA2NC43OFpNMTk2LjE1OSA1Ny45TDIwMS41MTkgNTcuOVEyMDUuMzU5IDU3LjkgMjA3LjUxOSA1Ni44MlEyMDkuNjc5IDU1Ljc0IDIxMC41NTkgNTMuMzRRMjExLjQzOSA1MC45NCAyMTEuNDM5IDQ3LjFRMjExLjQzOSA0Mi42MiAyMTAuMDc5IDQwLjYyUTIwOC43MTkgMzguNjIgMjA1LjgzOSAzOC4xUTIwMi45NTkgMzcuNTggMTk4LjMxOSAzNy41OEwxOTYuMTU5IDM3LjU4Wk0yNjkuNjMzIDk2LjM4UTI2My4wNzMgOTYuMzggMjU5LjE1MyA5My44MlEyNTUuMjMzIDkxLjI2IDI1My41NTMgODYuNVEyNTEuODczIDgxLjc0IDI1MS44NzMgNzUuMzRMMjUxLjg3MyA1MC43OFEyNTEuODczIDQ0LjM4IDI1My41OTMgMzkuNzhRMjU1LjMxMyAzNS4xOCAyNTkuMTkzIDMyLjc0UTI2My4wNzMgMzAuMyAyNjkuNjMzIDMwLjNRMjc2LjE5MyAzMC4zIDI4MC4wMzMgMzIuNzhRMjgzLjg3MyAzNS4yNiAyODUuNTkzIDM5LjgyUTI4Ny4zMTMgNDQuMzggMjg3LjMxMyA1MC43OEwyODcuMzEzIDc1LjQyUTI4Ny4zMTMgODEuNzQgMjg1LjU5MyA4Ni40NlEyODMuODczIDkxLjE4IDI4MC4wMzMgOTMuNzhRMjc2LjE5MyA5Ni4zOCAyNjkuNjMzIDk2LjM4Wk0yNjkuNjMzIDg5LjI2UTI3My4yMzMgODkuMjYgMjc1LjA3MyA4Ny43OFEyNzYuOTEzIDg2LjMgMjc3LjU1MyA4My42MlEyNzguMTkzIDgwLjk0IDI3OC4xOTMgNzcuMzRMMjc4LjE5MyA0OC45NFEyNzguMTkzIDQ1LjM0IDI3Ny41NTMgNDIuNzRRMjc2LjkxMyA0MC4xNCAyNzUuMDczIDM4Ljc0UTI3My4yMzMgMzcuMzQgMjY5LjYzMyAzNy4zNFEyNjYuMDMzIDM3LjM0IDI2NC4xNTMgMzguNzRRMjYyLjI3MyA0MC4xNCAyNjEuNjMzIDQyLjc0UTI2MC45OTMgNDUuMzQgMjYwLjk5MyA0OC45NEwyNjAuOTkzIDc3LjM0UTI2MC45OTMgODAuOTQgMjYxLjYzMyA4My42MlEyNjIuMjczIDg2LjMgMjY0LjE1MyA4Ny43OFEyNjYuMDMzIDg5LjI2IDI2OS42MzMgODkuMjZaTTMyMC4xOTggOTUuNjZMMzIwLjE5OCAzMC44NkwzMjYuMzU4IDMwLjg2TDM0NC43NTggNzMuOUwzNDQuNzU4IDMwLjg2TDM1Mi4yNzggMzAuODZMMzUyLjI3OCA5NS42NkwzNDYuNTE4IDk1LjY2TDMyNy44NzggNTEuNDJMMzI3Ljg3OCA5NS42NlpNMzgyLjk0MyA5NS42NkwzOTYuNzAzIDMwLjg2TDQwNS40MjMgMzAuODZMNDE5LjI2MyA5NS42Nkw0MTAuNzAzIDk1LjY2TDQwNy43NDMgNzkuMzRMMzk0LjU0MyA3OS4zNEwzOTEuNDIzIDk1LjY2Wk0zOTUuNzQzIDcyLjg2TDQwNi41NDMgNzIuODZMNDAxLjEwMyA0My42NlpNNDQ5LjgzOCA5NS42Nkw0NDkuODM4IDMwLjg2TDQ3NC44NzggMzAuODZMNDc0Ljg3OCAzNy4zNEw0NTguODc4IDM3LjM0TDQ1OC44NzggNTguOTRMNDcxLjI3OCA1OC45NEw0NzEuMjc4IDY1LjM0TDQ1OC44NzggNjUuMzRMNDU4Ljg3OCA5NS42NlpNNTIxLjY0OCA5Ni4zOFE1MTUuMDg4IDk2LjM4IDUxMS4xNjggOTMuODJRNTA3LjI0OCA5MS4yNiA1MDUuNTY4IDg2LjVRNTAzLjg4OCA4MS43NCA1MDMuODg4IDc1LjM0TDUwMy44ODggNTAuNzhRNTAzLjg4OCA0NC4zOCA1MDUuNjA4IDM5Ljc4UTUwNy4zMjggMzUuMTggNTExLjIwOCAzMi43NFE1MTUuMDg4IDMwLjMgNTIxLjY0OCAzMC4zUTUyOC4yMDggMzAuMyA1MzIuMDQ4IDMyLjc4UTUzNS44ODggMzUuMjYgNTM3LjYwOCAzOS44MlE1MzkuMzI4IDQ0LjM4IDUzOS4zMjggNTAuNzhMNTM5LjMyOCA3NS40MlE1MzkuMzI4IDgxLjc0IDUzNy42MDggODYuNDZRNTM1Ljg4OCA5MS4xOCA1MzIuMDQ4IDkzLjc4UTUyOC4yMDggOTYuMzggNTIxLjY0OCA5Ni4zOFpNNTIxLjY0OCA4OS4yNlE1MjUuMjQ4IDg5LjI2IDUyNy4wODggODcuNzhRNTI4LjkyOCA4Ni4zIDUyOS41NjggODMuNjJRNTMwLjIwOCA4MC45NCA1MzAuMjA4IDc3LjM0TDUzMC4yMDggNDguOTRRNTMwLjIwOCA0NS4zNCA1MjkuNTY4IDQyLjc0UTUyOC45MjggNDAuMTQgNTI3LjA4OCAzOC43NFE1MjUuMjQ4IDM3LjM0IDUyMS42NDggMzcuMzRRNTE4LjA0OCAzNy4zNCA1MTYuMTY4IDM4Ljc0UTUxNC4yODggNDAuMTQgNTEzLjY0OCA0Mi43NFE1MTMuMDA4IDQ1LjM0IDUxMy4wMDggNDguOTRMNTEzLjAwOCA3Ny4zNFE1MTMuMDA4IDgwLjk0IDUxMy42NDggODMuNjJRNTE0LjI4OCA4Ni4zIDUxNi4xNjggODcuNzhRNTE4LjA0OCA4OS4yNiA1MjEuNjQ4IDg5LjI2Wk01NzIuMjEzIDk1LjY2TDU3Mi4yMTMgMzAuODZMNTc4LjM3MyAzMC44Nkw1OTYuNzczIDczLjlMNTk2Ljc3MyAzMC44Nkw2MDQuMjkzIDMwLjg2TDYwNC4yOTMgOTUuNjZMNTk4LjUzMyA5NS42Nkw1NzkuODkzIDUxLjQyTDU3OS44OTMgOTUuNjZaTTY0NS41OTkgOTUuNjZMNjQ1LjU5OSAzNy41OEw2MzQuNjM5IDM3LjU4TDYzNC42MzkgMzAuODZMNjY1LjI3OSAzMC44Nkw2NjUuMjc5IDM3LjU4TDY1NC42MzkgMzcuNThMNjU0LjYzOSA5NS42NloiIGZpbGw9IiNGRkZGRkYiLz48L2c+PC9nPjxkZWZzPjxjbGlwUGF0aCBpZD0iY2xpcDEiPjxwYXRoIGQ9Ik0wIDBMODY2IDBMODY2IDg2N0wwIDg2N1oiLz48L2NsaXBQYXRoPjxjbGlwUGF0aCBpZD0iY2xpcDIiPjxwYXRoIHRyYW5zZm9ybT0ibWF0cml4KDEgMCAwIDEgMCAwKSIgZD0iTTAgMEw4NjYgMEw4NjYgODY3TDAgODY3WiIvPjwvY2xpcFBhdGg+PC9kZWZzPjwvc3ZnPgo=" alt="BONAFONT" width="491" height="570" draggable="false"></div>
-    </div>
+      </div>
 
     <div class="spacer-bottom"></div>
+
+    <div class="brand"><img src="data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNDkxIiBoZWlnaHQ9IjU3MCIgdmlld0JveD0iMTg2IDE3MSA0OTEgNTcwIiBmaWxsPSJub25lIiB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciPjxnPjxnPjxnPjxnIGNsaXAtcGF0aD0idXJsKCNjbGlwMikiPjxnIGNsaXAtcGF0aD0idXJsKCNjbGlwMSkiPjwvZz48L2c+PC9nPjxnPjxnIGNsaXAtcGF0aD0idXJsKCNjbGlwMSkiPjxwYXRoIHRyYW5zZm9ybT0ibWF0cml4KDEgMCAwIDEgMjQ5Ljg2OSAxNzkpIiBkPSJNMzc5LjUgMTg5Ljc1QzM3OS41IDI5NC41NDYgMjk0LjU0NiAzNzkuNSAxODkuNzUgMzc5LjVDODQuOTU0IDM3OS41IDAgMjk0LjU0NiAwIDE4OS43NUMwIDg0Ljk1NCA4NC45NTQgMCAxODkuNzUgMEMyOTQuNTQ2IDAgMzc5LjUgODQuOTU0IDM3OS41IDE4OS43NVoiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI0ZGRkZGRiIgc3Ryb2tlLXdpZHRoPSIzLjQzOCIgc3Ryb2tlLW1pdGVybGltaXQ9IjgiLz48L2c+PGcgY2xpcC1wYXRoPSJ1cmwoI2NsaXAxKSI+PHBhdGggdHJhbnNmb3JtPSJtYXRyaXgoMSAwIDAgMSAyMDkgMTc5KSIgZD0iTTAgMEwyMjcuMzM1IDBMMjI3LjMzNSAzNzkuNUwwIDM3OS41WiIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjRkZGRkZGIiBzdHJva2Utd2lkdGg9IjMuNDM4IiBzdHJva2UtbWl0ZXJsaW1pdD0iOCIvPjwvZz48ZyBjbGlwLXBhdGg9InVybCgjY2xpcDEpIj48cGF0aCB0cmFuc2Zvcm09Im1hdHJpeCgxIDAgMCAxIDQzNi4zMzUgMTgwLjgyNSkiIGQ9Ik0wIDBMMTkxLjY2NSAxODcuMTc1TDAgMzc1LjEyMUwwIDBaIiBmaWxsPSJub25lIiBzdHJva2U9IiNGRkZGRkYiIHN0cm9rZS13aWR0aD0iMy40MzgiIHN0cm9rZS1taXRlcmxpbWl0PSI4Ii8+PC9nPjwvZz48L2c+PGcgY2xpcC1wYXRoPSJ1cmwoI2NsaXAxKSI+PHBhdGggdHJhbnNmb3JtPSJtYXRyaXgoMSAwIDAgMSA1LjQzNSA2MzgpIiBkPSJNMTg3LjExOSA5NS42NkwxODcuMTE5IDMwLjg2TDIwMS45OTkgMzAuODZRMjA2LjM5OSAzMC44NiAyMDkuNjM5IDMxLjgyUTIxMi44NzkgMzIuNzggMjE1LjAzOSAzNC43OFEyMTcuMTk5IDM2Ljc4IDIxOC4yMzkgMzkuODZRMjE5LjI3OSA0Mi45NCAyMTkuMjc5IDQ3LjFRMjE5LjI3OSA1MS4xIDIxOC4yNzkgNTQuMDJRMjE3LjI3OSA1Ni45NCAyMTUuMjM5IDU4LjYyUTIxMy4xOTkgNjAuMyAyMDkuOTk5IDYwLjc4UTIxMy45MTkgNjEuNjYgMjE2LjMxOSA2My43OFEyMTguNzE5IDY1LjkgMjE5Ljg3OSA2OS4yMlEyMjEuMDM5IDcyLjU0IDIyMS4wMzkgNzcuMThRMjIxLjAzOSA4MS4zNCAyMjAuMDc5IDg0Ljc4UTIxOS4xMTkgODguMjIgMjE3LjA3OSA5MC42MlEyMTUuMDM5IDkzLjAyIDIxMS44NzkgOTQuMzRRMjA4LjcxOSA5NS42NiAyMDQuMzk5IDk1LjY2Wk0xOTYuMTU5IDg5LjE4TDIwMi4yMzkgODkuMThRMjA4LjMxOSA4OS4xOCAyMTAuMzU5IDg2LjM0UTIxMi4zOTkgODMuNSAyMTIuMzk5IDc3LjE4UTIxMi4zOTkgNzMuMSAyMTEuMzE5IDcwLjM0UTIxMC4yMzkgNjcuNTggMjA3Ljg3OSA2Ni4xOFEyMDUuNTE5IDY0Ljc4IDIwMS41MTkgNjQuNzhMMTk2LjE1OSA2NC43OFpNMTk2LjE1OSA1Ny45TDIwMS41MTkgNTcuOVEyMDUuMzU5IDU3LjkgMjA3LjUxOSA1Ni44MlEyMDkuNjc5IDU1Ljc0IDIxMC41NTkgNTMuMzRRMjExLjQzOSA1MC45NCAyMTEuNDM5IDQ3LjFRMjExLjQzOSA0Mi42MiAyMTAuMDc5IDQwLjYyUTIwOC43MTkgMzguNjIgMjA1LjgzOSAzOC4xUTIwMi45NTkgMzcuNTggMTk4LjMxOSAzNy41OEwxOTYuMTU5IDM3LjU4Wk0yNjkuNjMzIDk2LjM4UTI2My4wNzMgOTYuMzggMjU5LjE1MyA5My44MlEyNTUuMjMzIDkxLjI2IDI1My41NTMgODYuNVEyNTEuODczIDgxLjc0IDI1MS44NzMgNzUuMzRMMjUxLjg3MyA1MC43OFEyNTEuODczIDQ0LjM4IDI1My41OTMgMzkuNzhRMjU1LjMxMyAzNS4xOCAyNTkuMTkzIDMyLjc0UTI2My4wNzMgMzAuMyAyNjkuNjMzIDMwLjNRMjc2LjE5MyAzMC4zIDI4MC4wMzMgMzIuNzhRMjgzLjg3MyAzNS4yNiAyODUuNTkzIDM5LjgyUTI4Ny4zMTMgNDQuMzggMjg3LjMxMyA1MC43OEwyODcuMzEzIDc1LjQyUTI4Ny4zMTMgODEuNzQgMjg1LjU5MyA4Ni40NlEyODMuODczIDkxLjE4IDI4MC4wMzMgOTMuNzhRMjc2LjE5MyA5Ni4zOCAyNjkuNjMzIDk2LjM4Wk0yNjkuNjMzIDg5LjI2UTI3My4yMzMgODkuMjYgMjc1LjA3MyA4Ny43OFEyNzYuOTEzIDg2LjMgMjc3LjU1MyA4My42MlEyNzguMTkzIDgwLjk0IDI3OC4xOTMgNzcuMzRMMjc4LjE5MyA0OC45NFEyNzguMTkzIDQ1LjM0IDI3Ny41NTMgNDIuNzRRMjc2LjkxMyA0MC4xNCAyNzUuMDczIDM4Ljc0UTI3My4yMzMgMzcuMzQgMjY5LjYzMyAzNy4zNFEyNjYuMDMzIDM3LjM0IDI2NC4xNTMgMzguNzRRMjYyLjI3MyA0MC4xNCAyNjEuNjMzIDQyLjc0UTI2MC45OTMgNDUuMzQgMjYwLjk5MyA0OC45NEwyNjAuOTkzIDc3LjM0UTI2MC45OTMgODAuOTQgMjYxLjYzMyA4My42MlEyNjIuMjczIDg2LjMgMjY0LjE1MyA4Ny43OFEyNjYuMDMzIDg5LjI2IDI2OS42MzMgODkuMjZaTTMyMC4xOTggOTUuNjZMMzIwLjE5OCAzMC44NkwzMjYuMzU4IDMwLjg2TDM0NC43NTggNzMuOUwzNDQuNzU4IDMwLjg2TDM1Mi4yNzggMzAuODZMMzUyLjI3OCA5NS42NkwzNDYuNTE4IDk1LjY2TDMyNy44NzggNTEuNDJMMzI3Ljg3OCA5NS42NlpNMzgyLjk0MyA5NS42NkwzOTYuNzAzIDMwLjg2TDQwNS40MjMgMzAuODZMNDE5LjI2MyA5NS42Nkw0MTAuNzAzIDk1LjY2TDQwNy43NDMgNzkuMzRMMzk0LjU0MyA3OS4zNEwzOTEuNDIzIDk1LjY2Wk0zOTUuNzQzIDcyLjg2TDQwNi41NDMgNzIuODZMNDAxLjEwMyA0My42NlpNNDQ5LjgzOCA5NS42Nkw0NDkuODM4IDMwLjg2TDQ3NC44NzggMzAuODZMNDc0Ljg3OCAzNy4zNEw0NTguODc4IDM3LjM0TDQ1OC44NzggNTguOTRMNDcxLjI3OCA1OC45NEw0NzEuMjc4IDY1LjM0TDQ1OC44NzggNjUuMzRMNDU4Ljg3OCA5NS42NlpNNTIxLjY0OCA5Ni4zOFE1MTUuMDg4IDk2LjM4IDUxMS4xNjggOTMuODJRNTA3LjI0OCA5MS4yNiA1MDUuNTY4IDg2LjVRNTAzLjg4OCA4MS43NCA1MDMuODg4IDc1LjM0TDUwMy44ODggNTAuNzhRNTAzLjg4OCA0NC4zOCA1MDUuNjA4IDM5Ljc4UTUwNy4zMjggMzUuMTggNTExLjIwOCAzMi43NFE1MTUuMDg4IDMwLjMgNTIxLjY0OCAzMC4zUTUyOC4yMDggMzAuMyA1MzIuMDQ4IDMyLjc4UTUzNS44ODggMzUuMjYgNTM3LjYwOCAzOS44MlE1MzkuMzI4IDQ0LjM4IDUzOS4zMjggNTAuNzhMNTM5LjMyOCA3NS40MlE1MzkuMzI4IDgxLjc0IDUzNy42MDggODYuNDZRNTM1Ljg4OCA5MS4xOCA1MzIuMDQ4IDkzLjc4UTUyOC4yMDggOTYuMzggNTIxLjY0OCA5Ni4zOFpNNTIxLjY0OCA4OS4yNlE1MjUuMjQ4IDg5LjI2IDUyNy4wODggODcuNzhRNTI4LjkyOCA4Ni4zIDUyOS41NjggODMuNjJRNTMwLjIwOCA4MC45NCA1MzAuMjA4IDc3LjM0TDUzMC4yMDggNDguOTRRNTMwLjIwOCA0NS4zNCA1MjkuNTY4IDQyLjc0UTUyOC45MjggNDAuMTQgNTI3LjA4OCAzOC43NFE1MjUuMjQ4IDM3LjM0IDUyMS42NDggMzcuMzRRNTE4LjA0OCAzNy4zNCA1MTYuMTY4IDM4Ljc0UTUxNC4yODggNDAuMTQgNTEzLjY0OCA0Mi43NFE1MTMuMDA4IDQ1LjM0IDUxMy4wMDggNDguOTRMNTEzLjAwOCA3Ny4zNFE1MTMuMDA4IDgwLjk0IDUxMy42NDggODMuNjJRNTE0LjI4OCA4Ni4zIDUxNi4xNjggODcuNzhRNTE4LjA0OCA4OS4yNiA1MjEuNjQ4IDg5LjI2Wk01NzIuMjEzIDk1LjY2TDU3Mi4yMTMgMzAuODZMNTc4LjM3MyAzMC44Nkw1OTYuNzczIDczLjlMNTk2Ljc3MyAzMC44Nkw2MDQuMjkzIDMwLjg2TDYwNC4yOTMgOTUuNjZMNTk4LjUzMyA5NS42Nkw1NzkuODkzIDUxLjQyTDU3OS44OTMgOTUuNjZaTTY0NS41OTkgOTUuNjZMNjQ1LjU5OSAzNy41OEw2MzQuNjM5IDM3LjU4TDYzNC42MzkgMzAuODZMNjY1LjI3OSAzMC44Nkw2NjUuMjc5IDM3LjU4TDY1NC42MzkgMzcuNThMNjU0LjYzOSA5NS42NloiIGZpbGw9IiNGRkZGRkYiLz48L2c+PC9nPjxkZWZzPjxjbGlwUGF0aCBpZD0iY2xpcDEiPjxwYXRoIGQ9Ik0wIDBMODY2IDBMODY2IDg2N0wwIDg2N1oiLz48L2NsaXBQYXRoPjxjbGlwUGF0aCBpZD0iY2xpcDIiPjxwYXRoIHRyYW5zZm9ybT0ibWF0cml4KDEgMCAwIDEgMCAwKSIgZD0iTTAgMEw4NjYgMEw4NjYgODY3TDAgODY3WiIvPjwvY2xpcFBhdGg+PC9kZWZzPjwvc3ZnPgo=" alt="BONAFONT" width="491" height="570" draggable="false"></div>
   </main>
 
 
@@ -777,6 +793,7 @@
                  "Si no es carrega, fes servir ↗ (a dalt a la dreta) per obrir-lo en una pestanya nova.",
                  "Si no carga, usa ↗ (arriba a la derecha) para abrirlo en una pestaña nueva."),
     watchYT: L("▶ Watch on YouTube", "▶ Mira-ho a YouTube", "▶ Ver en YouTube"),
+    peekHint: L("Click the preview to open the site in a new tab ↗", "Fes clic a la previsualització per obrir la web en una pestanya nova ↗", "Haz clic en la vista previa para abrir la web en una pestaña nueva ↗"),
     viewIF: L("View on iF Design ↗", "Veure a iF Design ↗", "Ver en iF Design ↗"),
     trendsOpening: L("Opening Bonafont Trends…", "Obrint Bonafont Trends…", "Abriendo Bonafont Trends…"),
     waOpening: L("Opening WhatsApp with your message…", "Obrint WhatsApp amb el teu missatge…", "Abriendo WhatsApp con tu mensaje…"),
@@ -970,16 +987,18 @@
 
   /* ---- "Playground": un gig per experiment ----
      src:   imatge (carpeta media/playground/); substitueix el fitxer per canviar-la
-     frame: true => la modal mostra la web dins d'un iframe (només si la web permet ser incrustada) */
+     peek:  true => la modal mostra una previsualització petita (iframe) amb el títol i el text descriptiu al costat;
+            en clicar-la s'obre la web en una pestanya nova
+     desc:  text descriptiu (català / english / español) */
   const PLAYGROUND = [
     { id: "pg-dilemas", client: "Dilemas", place: "Playground", tile: "a", kicker: "Playground · 01", url: "https://dilemas.bonafont.dev",
-      src: "media/playground/dilemas.jpg", frame: true, items: [ { title: "Dilemas", meta: "dilemas.bonafont.dev" } ] },
+      src: "media/playground/dilemas.jpg", peek: true, desc: L("UX design debates presented as cases: arguments from each side, a panel of voices and the consensus that comes out of it.", "Debats de disseny d'UX presentats com a casos: arguments de cada part, un panell de veus i el consens que en surt.", "Debates de diseño de UX presentados como casos: argumentos de cada parte, un panel de voces y el consenso que sale de ello."), items: [ { title: "Dilemas", meta: "dilemas.bonafont.dev" } ] },
     { id: "pg-vertulias", client: "Vertulias", place: "Playground", tile: "b", kicker: "Playground · 02", url: "https://vertulias.bonafont.dev",
-      src: "media/playground/vertulias.jpg", frame: true, items: [ { title: "Vertulias", meta: "vertulias.bonafont.dev" } ] },
+      src: "media/playground/vertulias.jpg", peek: true, desc: L("A web experiment from my Playground. Open it and see what it does.", "Un experiment web del meu Playground. Obre'l i descobreix què fa.", "Un experimento web de mi Playground. Ábrelo y descubre qué hace."), items: [ { title: "Vertulias", meta: "vertulias.bonafont.dev" } ] },
     { id: "pg-contextual", client: "Contextual", place: "Playground", tile: "c", kicker: "Playground · 03", url: "https://contextual.bonafont.dev",
-      src: "media/playground/contextual.jpg", frame: true, items: [ { title: "Contextual", meta: "contextual.bonafont.dev" } ] },
+      src: "media/playground/contextual.jpg", peek: true, desc: L("A prototype of an interface that adapts to its context: weather, activity, light and noise.", "Un prototip d'interfície que s'adapta al seu context: temps, activitat, llum i soroll.", "Un prototipo de interfaz que se adapta a su contexto: tiempo, actividad, luz y ruido."), items: [ { title: "Contextual", meta: "contextual.bonafont.dev" } ] },
     { id: "pg-mwctours", client: "MWC Tours", place: "Playground", tile: "d", kicker: "Playground · 04", url: "https://mwctours.bonafont.dev",
-      src: "media/playground/mwctours.jpg", frame: true, items: [ { title: "MWC Tours", meta: "mwctours.bonafont.dev" } ] }
+      src: "media/playground/mwctours.jpg", peek: true, desc: L("A web experiment around my MWC tours.", "Un experiment web al voltant dels meus MWC tours.", "Un experimento web en torno a mis MWC tours."), items: [ { title: "MWC Tours", meta: "mwctours.bonafont.dev" } ] }
   ];
 
   /* ---- "Milestones", en ordre cronològic (data de finalització, d'expedició o d'inici de la feina) ----
@@ -1410,6 +1429,25 @@
       'allow="fullscreen; autoplay; clipboard-write" referrerpolicy="strict-origin-when-cross-origin"></iframe></div>';
   }
 
+  /* Experiment de Playground: previsualització petita (iframe) i títol + text al costat; en clicar-la s'obre la web en una pestanya nova */
+  function expView(p) {
+    return '<div class="detail detail-exp"><div class="detail-media">' +
+      '<a class="peek" href="' + p.url + '" target="_blank" rel="noopener" aria-label="' + esc(p.client + " — " + T(UI.openTab)) + '">' +
+        '<iframe class="peek-frame" src="' + p.url + '" title="' + esc(p.client) + '" loading="lazy" tabindex="-1" aria-hidden="true" sandbox="' + FRAME_SANDBOX + '" referrerpolicy="strict-origin-when-cross-origin"></iframe>' +
+      '</a>' +
+      '<p class="peek-hint">' + esc(T(UI.peekHint)) + '</p></div>' +
+      '<div class="detail-info"><p class="mkind">' + esc(p.kicker) + '</p><h3 class="dname">' + esc(p.client) + '</h3>' +
+      '<p class="desc">' + esc(T(p.desc)) + '</p>' +
+      '<p class="domain">' + esc(p.items[0].meta) + '</p></div></div>';
+  }
+  /* La web es renderitza a 1280×800 i s'escala perquè càpiga a la previsualització */
+  function fitPeek() {
+    const pk = modalBody.querySelector(".peek");
+    if (!pk) return;
+    const f = pk.querySelector(".peek-frame");
+    f.style.transform = "scale(" + (pk.clientWidth / 1280) + ")";
+  }
+
   /* MWC: vídeo a gran mida */
   function videoStage(m) {
     if (!CAN_EMBED) {
@@ -1498,7 +1536,7 @@
     } else {
       title = item.client;
       url = item.url || "";
-      modalBody.innerHTML = (item.frame && item.url) ? frameView(item) : gigDetail(item);
+      modalBody.innerHTML = item.peek ? expView(item) : ((item.frame && item.url) ? frameView(item) : gigDetail(item));
     }
 
     const f = modalBody.querySelector("iframe.frame");
@@ -1511,6 +1549,7 @@
     modalBody.scrollTop = 0;
     modal.hidden = false;
     app.inert = true;
+    fitPeek();
     modalClose.focus({ preventScroll: true });
   }
 
@@ -1525,6 +1564,7 @@
   }
 
   modalClose.addEventListener("click", closeModal);
+  window.addEventListener("resize", fitPeek);
   document.addEventListener("keydown", (e) => {
     if (modal.hidden) return;
     if (e.key === "Escape") { closeModal(); return; }
