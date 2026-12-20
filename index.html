@@ -34,6 +34,8 @@
 
   /* ---------- Layout: del compositor centrat al xat ---------- */
   .app {
+    position: relative;
+    overflow: clip;
     height: 100vh;
     height: 100dvh;
     display: flex;
@@ -72,18 +74,19 @@
     left: 0;
     right: 0;
     top: 100%;
-    margin-top: 1.7rem;
-    padding-left: .22em;
-    text-align: center;
-    font-family: "Oswald", "Arial Narrow", sans-serif;
-    font-weight: 700;
-    font-size: clamp(1.5rem, 3.4vw, 2.2rem);
-    line-height: 1;
-    letter-spacing: .22em;
-    color: var(--fg);
+    margin-top: 1.6rem;
+    display: flex;
+    justify-content: center;
     pointer-events: none;
     animation: fade .9s ease-out .6s backwards;
     transition: opacity .35s ease, transform .5s var(--ease), visibility 0s linear 0s;
+  }
+  .brand img {
+    display: block;
+    height: clamp(104px, 17vh, 150px);
+    width: auto;
+    user-select: none;
+    -webkit-user-select: none;
   }
   .app[data-state="chat"] .brand {
     opacity: 0;
@@ -91,6 +94,7 @@
     visibility: hidden;
     transition: opacity .35s ease, transform .5s var(--ease), visibility 0s linear .35s;
   }
+
 
   /* ---------- Compositor ---------- */
   .composer {
@@ -611,6 +615,50 @@
   .ms-big .note { color: var(--muted); font-size: 1.1rem; line-height: 1.45; }
   .ms-big .details { font-size: 1rem; margin-top: 1.2rem; }
 
+  /* ---------- Selector d'idioma ---------- */
+  .lang {
+    position: absolute; top: var(--pad); right: var(--pad); z-index: 5;
+    display: flex; gap: .2rem; padding: .2rem;
+    border: 1px solid rgba(255, 255, 255, .28); border-radius: 999px;
+    background: rgba(0, 0, 0, .45);
+    -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+    animation: fade .8s ease-out .2s backwards;
+  }
+  .lang button {
+    font-family: "Oswald", sans-serif; font-weight: 500; font-size: .8rem; letter-spacing: .1em;
+    color: #d8d8d8; background: transparent; border: 0; border-radius: 999px;
+    padding: .28rem .62rem; cursor: pointer;
+    transition: background .25s ease, color .25s ease;
+  }
+  .lang button:hover { color: var(--fg); background: rgba(255, 255, 255, .14); }
+  .lang button[aria-pressed="true"] { background: var(--fg); color: var(--bg); }
+  .lang button:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
+  /* en pantalles estretes el selector no tapa el primer missatge del xat */
+  @media (max-width: 1000px) { .thread-inner { padding-top: 2.8rem; } }
+
+  /* Conversa tornada a dibuixar en canviar d'idioma: sense tornar a animar */
+  .msg.replay, .msg.replay * { animation: none !important; }
+
+  /* ---------- Cards d'MWC: icona de reproduir, etiqueta PDF i visors de la modal ---------- */
+  .play { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; }
+  .play::before {
+    content: ""; grid-area: 1 / 1; width: 58px; height: 58px; border-radius: 50%;
+    background: rgba(0, 0, 0, .62); border: 1.5px solid rgba(255, 255, 255, .85);
+  }
+  .play::after {
+    content: ""; grid-area: 1 / 1; margin-left: 4px;
+    border-style: solid; border-width: 10px 0 10px 17px; border-color: transparent transparent transparent #fff;
+  }
+  .badge {
+    position: absolute; left: 10px; bottom: 10px;
+    font-family: "Oswald", sans-serif; font-weight: 500; font-size: .78rem; letter-spacing: .1em;
+    padding: .2rem .65rem; border-radius: 999px;
+    background: rgba(0, 0, 0, .68); border: 1px solid rgba(255, 255, 255, .35);
+  }
+  .stage { position: absolute; inset: 0; display: grid; place-items: center; padding: clamp(.5rem, 2vw, 1.5rem); }
+  .stage-frame { width: min(100%, calc((100vh - 130px) * 16 / 9)); aspect-ratio: 16 / 9; height: auto; border: 0; background: #000; }
+  .stage-img { max-width: 100%; max-height: 100%; object-fit: contain; display: block; user-select: none; -webkit-user-select: none; touch-action: pan-y; }
+
   /* ---------- Animacions ---------- */
   @keyframes rise {
     from { opacity: 0; transform: translateY(14px); }
@@ -645,6 +693,11 @@
 </head>
 <body>
   <main class="app" id="app" data-state="idle">
+    <nav class="lang" id="lang" aria-label="Language">
+      <button type="button" data-lang="ca" lang="ca" aria-label="Català" aria-pressed="false">CA</button>
+      <button type="button" data-lang="en" lang="en" aria-label="English" aria-pressed="false">EN</button>
+      <button type="button" data-lang="es" lang="es" aria-label="Español" aria-pressed="false">ES</button>
+    </nav>
     <div class="spacer-top"></div>
 
     <section class="thread" id="thread" aria-live="polite" aria-label="Conversation">
@@ -653,7 +706,7 @@
 
     <div class="dock">
       <form class="composer" id="composer" autocomplete="off">
-        <label for="prompt" hidden>Message</label>
+        <label for="prompt" id="promptLabel" hidden>Message</label>
         <textarea id="prompt" rows="1" placeholder="Ask me anything…"></textarea>
         <button class="send" id="send" type="submit" aria-label="Send" disabled>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5"/><path d="M5 12l7-7 7 7"/></svg>
@@ -663,19 +716,12 @@
 
       <div class="chips-extra" id="chipsExtra" role="group" aria-label="Related prompts"></div>
       <div class="chips" id="chips" role="group" aria-label="Suggested prompts"></div>
-      <div class="brand">BONAFONT</div>
+      <div class="brand"><img src="data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNDkxIiBoZWlnaHQ9IjU3MCIgdmlld0JveD0iMTg2IDE3MSA0OTEgNTcwIiBmaWxsPSJub25lIiB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciPjxnPjxnPjxnPjxnIGNsaXAtcGF0aD0idXJsKCNjbGlwMikiPjxnIGNsaXAtcGF0aD0idXJsKCNjbGlwMSkiPjwvZz48L2c+PC9nPjxnPjxnIGNsaXAtcGF0aD0idXJsKCNjbGlwMSkiPjxwYXRoIHRyYW5zZm9ybT0ibWF0cml4KDEgMCAwIDEgMjQ5Ljg2OSAxNzkpIiBkPSJNMzc5LjUgMTg5Ljc1QzM3OS41IDI5NC41NDYgMjk0LjU0NiAzNzkuNSAxODkuNzUgMzc5LjVDODQuOTU0IDM3OS41IDAgMjk0LjU0NiAwIDE4OS43NUMwIDg0Ljk1NCA4NC45NTQgMCAxODkuNzUgMEMyOTQuNTQ2IDAgMzc5LjUgODQuOTU0IDM3OS41IDE4OS43NVoiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI0ZGRkZGRiIgc3Ryb2tlLXdpZHRoPSIzLjQzOCIgc3Ryb2tlLW1pdGVybGltaXQ9IjgiLz48L2c+PGcgY2xpcC1wYXRoPSJ1cmwoI2NsaXAxKSI+PHBhdGggdHJhbnNmb3JtPSJtYXRyaXgoMSAwIDAgMSAyMDkgMTc5KSIgZD0iTTAgMEwyMjcuMzM1IDBMMjI3LjMzNSAzNzkuNUwwIDM3OS41WiIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjRkZGRkZGIiBzdHJva2Utd2lkdGg9IjMuNDM4IiBzdHJva2UtbWl0ZXJsaW1pdD0iOCIvPjwvZz48ZyBjbGlwLXBhdGg9InVybCgjY2xpcDEpIj48cGF0aCB0cmFuc2Zvcm09Im1hdHJpeCgxIDAgMCAxIDQzNi4zMzUgMTgwLjgyNSkiIGQ9Ik0wIDBMMTkxLjY2NSAxODcuMTc1TDAgMzc1LjEyMUwwIDBaIiBmaWxsPSJub25lIiBzdHJva2U9IiNGRkZGRkYiIHN0cm9rZS13aWR0aD0iMy40MzgiIHN0cm9rZS1taXRlcmxpbWl0PSI4Ii8+PC9nPjwvZz48L2c+PGcgY2xpcC1wYXRoPSJ1cmwoI2NsaXAxKSI+PHBhdGggdHJhbnNmb3JtPSJtYXRyaXgoMSAwIDAgMSA1LjQzNSA2MzgpIiBkPSJNMTg3LjExOSA5NS42NkwxODcuMTE5IDMwLjg2TDIwMS45OTkgMzAuODZRMjA2LjM5OSAzMC44NiAyMDkuNjM5IDMxLjgyUTIxMi44NzkgMzIuNzggMjE1LjAzOSAzNC43OFEyMTcuMTk5IDM2Ljc4IDIxOC4yMzkgMzkuODZRMjE5LjI3OSA0Mi45NCAyMTkuMjc5IDQ3LjFRMjE5LjI3OSA1MS4xIDIxOC4yNzkgNTQuMDJRMjE3LjI3OSA1Ni45NCAyMTUuMjM5IDU4LjYyUTIxMy4xOTkgNjAuMyAyMDkuOTk5IDYwLjc4UTIxMy45MTkgNjEuNjYgMjE2LjMxOSA2My43OFEyMTguNzE5IDY1LjkgMjE5Ljg3OSA2OS4yMlEyMjEuMDM5IDcyLjU0IDIyMS4wMzkgNzcuMThRMjIxLjAzOSA4MS4zNCAyMjAuMDc5IDg0Ljc4UTIxOS4xMTkgODguMjIgMjE3LjA3OSA5MC42MlEyMTUuMDM5IDkzLjAyIDIxMS44NzkgOTQuMzRRMjA4LjcxOSA5NS42NiAyMDQuMzk5IDk1LjY2Wk0xOTYuMTU5IDg5LjE4TDIwMi4yMzkgODkuMThRMjA4LjMxOSA4OS4xOCAyMTAuMzU5IDg2LjM0UTIxMi4zOTkgODMuNSAyMTIuMzk5IDc3LjE4UTIxMi4zOTkgNzMuMSAyMTEuMzE5IDcwLjM0UTIxMC4yMzkgNjcuNTggMjA3Ljg3OSA2Ni4xOFEyMDUuNTE5IDY0Ljc4IDIwMS41MTkgNjQuNzhMMTk2LjE1OSA2NC43OFpNMTk2LjE1OSA1Ny45TDIwMS41MTkgNTcuOVEyMDUuMzU5IDU3LjkgMjA3LjUxOSA1Ni44MlEyMDkuNjc5IDU1Ljc0IDIxMC41NTkgNTMuMzRRMjExLjQzOSA1MC45NCAyMTEuNDM5IDQ3LjFRMjExLjQzOSA0Mi42MiAyMTAuMDc5IDQwLjYyUTIwOC43MTkgMzguNjIgMjA1LjgzOSAzOC4xUTIwMi45NTkgMzcuNTggMTk4LjMxOSAzNy41OEwxOTYuMTU5IDM3LjU4Wk0yNjkuNjMzIDk2LjM4UTI2My4wNzMgOTYuMzggMjU5LjE1MyA5My44MlEyNTUuMjMzIDkxLjI2IDI1My41NTMgODYuNVEyNTEuODczIDgxLjc0IDI1MS44NzMgNzUuMzRMMjUxLjg3MyA1MC43OFEyNTEuODczIDQ0LjM4IDI1My41OTMgMzkuNzhRMjU1LjMxMyAzNS4xOCAyNTkuMTkzIDMyLjc0UTI2My4wNzMgMzAuMyAyNjkuNjMzIDMwLjNRMjc2LjE5MyAzMC4zIDI4MC4wMzMgMzIuNzhRMjgzLjg3MyAzNS4yNiAyODUuNTkzIDM5LjgyUTI4Ny4zMTMgNDQuMzggMjg3LjMxMyA1MC43OEwyODcuMzEzIDc1LjQyUTI4Ny4zMTMgODEuNzQgMjg1LjU5MyA4Ni40NlEyODMuODczIDkxLjE4IDI4MC4wMzMgOTMuNzhRMjc2LjE5MyA5Ni4zOCAyNjkuNjMzIDk2LjM4Wk0yNjkuNjMzIDg5LjI2UTI3My4yMzMgODkuMjYgMjc1LjA3MyA4Ny43OFEyNzYuOTEzIDg2LjMgMjc3LjU1MyA4My42MlEyNzguMTkzIDgwLjk0IDI3OC4xOTMgNzcuMzRMMjc4LjE5MyA0OC45NFEyNzguMTkzIDQ1LjM0IDI3Ny41NTMgNDIuNzRRMjc2LjkxMyA0MC4xNCAyNzUuMDczIDM4Ljc0UTI3My4yMzMgMzcuMzQgMjY5LjYzMyAzNy4zNFEyNjYuMDMzIDM3LjM0IDI2NC4xNTMgMzguNzRRMjYyLjI3MyA0MC4xNCAyNjEuNjMzIDQyLjc0UTI2MC45OTMgNDUuMzQgMjYwLjk5MyA0OC45NEwyNjAuOTkzIDc3LjM0UTI2MC45OTMgODAuOTQgMjYxLjYzMyA4My42MlEyNjIuMjczIDg2LjMgMjY0LjE1MyA4Ny43OFEyNjYuMDMzIDg5LjI2IDI2OS42MzMgODkuMjZaTTMyMC4xOTggOTUuNjZMMzIwLjE5OCAzMC44NkwzMjYuMzU4IDMwLjg2TDM0NC43NTggNzMuOUwzNDQuNzU4IDMwLjg2TDM1Mi4yNzggMzAuODZMMzUyLjI3OCA5NS42NkwzNDYuNTE4IDk1LjY2TDMyNy44NzggNTEuNDJMMzI3Ljg3OCA5NS42NlpNMzgyLjk0MyA5NS42NkwzOTYuNzAzIDMwLjg2TDQwNS40MjMgMzAuODZMNDE5LjI2MyA5NS42Nkw0MTAuNzAzIDk1LjY2TDQwNy43NDMgNzkuMzRMMzk0LjU0MyA3OS4zNEwzOTEuNDIzIDk1LjY2Wk0zOTUuNzQzIDcyLjg2TDQwNi41NDMgNzIuODZMNDAxLjEwMyA0My42NlpNNDQ5LjgzOCA5NS42Nkw0NDkuODM4IDMwLjg2TDQ3NC44NzggMzAuODZMNDc0Ljg3OCAzNy4zNEw0NTguODc4IDM3LjM0TDQ1OC44NzggNTguOTRMNDcxLjI3OCA1OC45NEw0NzEuMjc4IDY1LjM0TDQ1OC44NzggNjUuMzRMNDU4Ljg3OCA5NS42NlpNNTIxLjY0OCA5Ni4zOFE1MTUuMDg4IDk2LjM4IDUxMS4xNjggOTMuODJRNTA3LjI0OCA5MS4yNiA1MDUuNTY4IDg2LjVRNTAzLjg4OCA4MS43NCA1MDMuODg4IDc1LjM0TDUwMy44ODggNTAuNzhRNTAzLjg4OCA0NC4zOCA1MDUuNjA4IDM5Ljc4UTUwNy4zMjggMzUuMTggNTExLjIwOCAzMi43NFE1MTUuMDg4IDMwLjMgNTIxLjY0OCAzMC4zUTUyOC4yMDggMzAuMyA1MzIuMDQ4IDMyLjc4UTUzNS44ODggMzUuMjYgNTM3LjYwOCAzOS44MlE1MzkuMzI4IDQ0LjM4IDUzOS4zMjggNTAuNzhMNTM5LjMyOCA3NS40MlE1MzkuMzI4IDgxLjc0IDUzNy42MDggODYuNDZRNTM1Ljg4OCA5MS4xOCA1MzIuMDQ4IDkzLjc4UTUyOC4yMDggOTYuMzggNTIxLjY0OCA5Ni4zOFpNNTIxLjY0OCA4OS4yNlE1MjUuMjQ4IDg5LjI2IDUyNy4wODggODcuNzhRNTI4LjkyOCA4Ni4zIDUyOS41NjggODMuNjJRNTMwLjIwOCA4MC45NCA1MzAuMjA4IDc3LjM0TDUzMC4yMDggNDguOTRRNTMwLjIwOCA0NS4zNCA1MjkuNTY4IDQyLjc0UTUyOC45MjggNDAuMTQgNTI3LjA4OCAzOC43NFE1MjUuMjQ4IDM3LjM0IDUyMS42NDggMzcuMzRRNTE4LjA0OCAzNy4zNCA1MTYuMTY4IDM4Ljc0UTUxNC4yODggNDAuMTQgNTEzLjY0OCA0Mi43NFE1MTMuMDA4IDQ1LjM0IDUxMy4wMDggNDguOTRMNTEzLjAwOCA3Ny4zNFE1MTMuMDA4IDgwLjk0IDUxMy42NDggODMuNjJRNTE0LjI4OCA4Ni4zIDUxNi4xNjggODcuNzhRNTE4LjA0OCA4OS4yNiA1MjEuNjQ4IDg5LjI2Wk01NzIuMjEzIDk1LjY2TDU3Mi4yMTMgMzAuODZMNTc4LjM3MyAzMC44Nkw1OTYuNzczIDczLjlMNTk2Ljc3MyAzMC44Nkw2MDQuMjkzIDMwLjg2TDYwNC4yOTMgOTUuNjZMNTk4LjUzMyA5NS42Nkw1NzkuODkzIDUxLjQyTDU3OS44OTMgOTUuNjZaTTY0NS41OTkgOTUuNjZMNjQ1LjU5OSAzNy41OEw2MzQuNjM5IDM3LjU4TDYzNC42MzkgMzAuODZMNjY1LjI3OSAzMC44Nkw2NjUuMjc5IDM3LjU4TDY1NC42MzkgMzcuNThMNjU0LjYzOSA5NS42NloiIGZpbGw9IiNGRkZGRkYiLz48L2c+PC9nPjxkZWZzPjxjbGlwUGF0aCBpZD0iY2xpcDEiPjxwYXRoIGQ9Ik0wIDBMODY2IDBMODY2IDg2N0wwIDg2N1oiLz48L2NsaXBQYXRoPjxjbGlwUGF0aCBpZD0iY2xpcDIiPjxwYXRoIHRyYW5zZm9ybT0ibWF0cml4KDEgMCAwIDEgMCAwKSIgZD0iTTAgMEw4NjYgMEw4NjYgODY3TDAgODY3WiIvPjwvY2xpcFBhdGg+PC9kZWZzPjwvc3ZnPgo=" alt="BONAFONT" width="491" height="570" draggable="false"></div>
     </div>
 
     <div class="spacer-bottom"></div>
   </main>
 
-  <div class="lb" id="lb" role="dialog" aria-modal="true" aria-label="Presentation" hidden>
-    <button class="lb-close" type="button" aria-label="Close full screen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
-    <button class="lb-nav prev" type="button" aria-label="Previous slide"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
-    <img class="lb-img" alt="" draggable="false">
-    <button class="lb-nav next" type="button" aria-label="Next slide"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
-    <span class="lb-count" aria-live="polite"></span>
-  </div>
 
   <div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle" hidden>
     <header class="modal-bar">
@@ -694,107 +740,201 @@
   const TRENDS_URL = "https://trends.bonafont.dev";
   const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  /* Prompts: text que es posa al camp i acció en enviar.
-     action: "trends" (obre Trends), "link" (obre la url del prompt), "gigs", "milestones", "mwc", "playground" (resposta al xat) o "whatsapp" (envia el text per WhatsApp) */
+  /* ================= Idioma (català · english · español) ================= */
+  const LANGS = ["ca", "en", "es"];
+  const L = (en, ca, es) => ({ en: en, ca: ca, es: es });
+
+  function detectLang() {
+    try { const s = localStorage.getItem("bonafont.lang"); if (LANGS.indexOf(s) >= 0) return s; } catch (e) { /* sense emmagatzematge */ }
+    const prefs = navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || "en"];
+    for (const l of prefs) { const c = String(l).slice(0, 2).toLowerCase(); if (LANGS.indexOf(c) >= 0) return c; }
+    return "en";
+  }
+  let lang = detectLang();
+  const T = (x) => (x !== null && typeof x === "object") ? (x[lang] !== undefined ? x[lang] : x.en) : x;
+
+  function esc(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
+
+  /* Textos de la interfície */
+  const UI = {
+    placeholder: L("Ask me anything…", "Pregunta'm el que vulguis…", "Pregúntame lo que quieras…"),
+    message: L("Message", "Missatge", "Mensaje"),
+    send: L("Send", "Envia", "Enviar"),
+    sendWa: L("Send via WhatsApp", "Envia per WhatsApp", "Enviar por WhatsApp"),
+    promptsAria: L("Suggested prompts", "Prompts suggerits", "Prompts sugeridos"),
+    relatedAria: L("Related prompts", "Prompts relacionats", "Prompts relacionados"),
+    conversation: L("Conversation", "Conversa", "Conversación"),
+    langAria: L("Language", "Idioma", "Idioma"),
+    typing: L("Typing", "Escrivint", "Escribiendo"),
+    prev: L("Previous", "Anterior", "Anterior"),
+    next: L("Next", "Següent", "Siguiente"),
+    prevSlide: L("Previous slide", "Diapositiva anterior", "Diapositiva anterior"),
+    nextSlide: L("Next slide", "Diapositiva següent", "Diapositiva siguiente"),
+    openTab: L("Open in a new tab", "Obre en una pestanya nova", "Abrir en una pestaña nueva"),
+    close: L("Close", "Tanca", "Cerrar"),
+    loading: L("Loading…", "Carregant…", "Cargando…"),
+    frameHelp: L("If it doesn’t load, use ↗ (top right) to open it in a new tab.",
+                 "Si no es carrega, fes servir ↗ (a dalt a la dreta) per obrir-lo en una pestanya nova.",
+                 "Si no carga, usa ↗ (arriba a la derecha) para abrirlo en una pestaña nueva."),
+    watchYT: L("▶ Watch on YouTube", "▶ Mira-ho a YouTube", "▶ Ver en YouTube"),
+    viewIF: L("View on iF Design ↗", "Veure a iF Design ↗", "Ver en iF Design ↗"),
+    trendsOpening: L("Opening Bonafont Trends…", "Obrint Bonafont Trends…", "Abriendo Bonafont Trends…"),
+    waOpening: L("Opening WhatsApp with your message…", "Obrint WhatsApp amb el teu missatge…", "Abriendo WhatsApp con tu mensaje…"),
+    waRetry: L("Didn't open? Tap here", "No s'ha obert? Toca aquí", "¿No se ha abierto? Toca aquí"),
+    waManual: L("Tap here to open WhatsApp", "Toca aquí per obrir WhatsApp", "Toca aquí para abrir WhatsApp"),
+    gigsIntro: L("Here's the work I've been part of.", "Aquesta és la feina en què he participat.", "Este es el trabajo en el que he participado."),
+    pgIntro: L("Here are some of my web experiments.", "Aquí tens alguns dels meus experiments web.", "Aquí tienes algunos de mis experimentos web."),
+    msIntro: L("Here are the milestones that have marked my path, in chronological order.",
+               "Aquestes són les fites que han marcat el meu camí, en ordre cronològic.",
+               "Estos son los hitos que han marcado mi camino, en orden cronológico."),
+    mwcIntro: L("Here are my MWC tours, year by year.", "Aquests són els meus MWC tours, any per any.", "Estos son mis MWC tours, año por año."),
+    regionGigs: L("Projects", "Projectes", "Proyectos"),
+    regionPg: L("Experiments", "Experiments", "Experimentos"),
+    regionMs: L("Milestones", "Fites", "Hitos"),
+    regionMwc: L("MWC tours", "MWC tours", "MWC tours"),
+    legendAria: L("Color code", "Codi de color", "Código de color"),
+    legendTrain: L("Training & events", "Formació i jornades", "Formación y jornadas"),
+    legendAward: L("Awards", "Premis", "Premios"),
+    legendJob: L("Jobs", "Feines", "Trabajos")
+  };
+  const slideOf = (n, t) => L("Slide " + n + " of " + t, "Diapositiva " + n + " de " + t, "Diapositiva " + n + " de " + t);
+
+  /* Paraules de les cards de Milestones (etiquetes i tipus) */
+  const WORDS = {
+    Event: L("Event", "Jornada", "Jornada"),
+    Award: L("Award", "Premi", "Premio"),
+    Job: L("Job", "Feina", "Trabajo"),
+    Course: L("Course", "Curs", "Curso"),
+    Degree: L("Degree", "Llicenciatura", "Licenciatura"),
+    Language: L("Language", "Idioma", "Idioma"),
+    Master: L("Master", "Màster", "Máster"),
+    Publication: L("Publication", "Publicació", "Publicación"),
+    Certificate: L("Certificate", "Certificat", "Certificado"),
+    Attended: L("Attended", "Assistència", "Asistencia"),
+    Topic: L("Topic", "Tema", "Tema"),
+    Period: L("Period", "Període", "Periodo"),
+    Duration: L("Duration", "Durada", "Duración"),
+    Grade: L("Grade", "Qualificació", "Calificación"),
+    Type: L("Type", "Tipus", "Tipo"),
+    Issued: L("Issued", "Expedició", "Expedición"),
+    Level: L("Level", "Nivell", "Nivel"),
+    Exam: L("Exam", "Examen", "Examen"),
+    Date: L("Date", "Data", "Fecha"),
+    "Academic year": L("Academic year", "Curs acadèmic", "Curso académico"),
+    Format: L("Format", "Format", "Formato"),
+    Topics: L("Topics", "Temes", "Temas"),
+    Effort: L("Effort", "Dedicació", "Dedicación"),
+    Completed: L("Completed", "Completat", "Completado"),
+    Skills: L("Skills", "Competències", "Competencias"),
+    Credits: L("Credits", "Crèdits", "Créditos"),
+    Project: L("Project", "Projecte", "Proyecto"),
+    Entity: L("Entity", "Entitat", "Entidad"),
+    Organiser: L("Organiser", "Organitzador", "Organizador"),
+    Competition: L("Competition", "Competició", "Competición"),
+    "Award night": L("Award night", "Gala", "Gala")
+  };
+  const W = (w) => (WORDS[w] ? T(WORDS[w]) : w);
+  const DATE_LABELS = ["Attended", "Period", "Date", "Issued", "Completed", "Exam"];
+
+  /* Dates: "Nov 24" -> "24 nov." (català) / "24 nov" (español) */
+  const MONTHS = {
+    Jan: ["gen.", "ene"], Feb: ["febr.", "feb"], Mar: ["març", "mar"], Apr: ["abr.", "abr"], May: ["maig", "may"],
+    Jun: ["juny", "jun"], June: ["juny", "junio"], Jul: ["jul.", "jul"], Aug: ["ag.", "ago"], Sep: ["set.", "sep"],
+    Oct: ["oct.", "oct"], Nov: ["nov.", "nov"], Dec: ["des.", "dic"], Present: ["Actualitat", "Actualidad"]
+  };
+  function dl(s) {
+    if (lang === "en" || typeof s !== "string") return s;
+    const idx = lang === "ca" ? 0 : 1;
+    return s.replace(/\b(Jan|Feb|Mar|Apr|May|June|Jun|Jul|Aug|Sep|Oct|Nov|Dec|Present)\b(?:\s(\d{1,2})(–\d{1,2})?(?!\d))?/g,
+      (m, mon, d1, d2) => { const w = MONTHS[mon][idx]; return d1 ? d1 + (d2 || "") + " " + w : w; }).replace(/,\s(\d{4})/g, " $1");
+  }
+
+  /* ================= Prompts =================
+     action: "trends" (obre Trends), "link" (obre la url del prompt), "gigs", "milestones", "mwc", "playground" (resposta al xat)
+             o "whatsapp" (envia el text per WhatsApp) */
   const PROMPTS = {
-    future:     { label: "Future",          action: "trends",     text: "What's next? Show me the trends shaping the future." },
-    gigs:       { label: "Gigs",            action: "gigs",       text: "Show me the projects you've worked on." },
-    milestones: { label: "Milestones",      action: "milestones", text: "Show me the milestones that have marked your path." },
-    playground: { label: "Playground",       action: "playground", text: "Show me your web experiments." },
-    personal:   { label: "Contact",         action: "whatsapp",   text: "Hi! I'd love to get in touch with you personally. Can we talk?" },
-    offer:      { label: "Offer a job",     action: "whatsapp",   text: "Hi! I have a job opportunity I'd like to offer you. Can we talk?" },
-    ask:        { label: "Ask for a job",   action: "whatsapp",   text: "Hi! I'm looking for work. Is there a chance to join your team?" },
-    mwc:        { label: "MWC tours",       action: "mwc",        text: "Show me your MWC tours, year by year." },
-    uxsong:     { label: "UXccenture Song", action: "link",       text: "Take me to UXccenture Song.",
-                  url: "https://dilemas.bonafont.dev", opening: "Opening UXccenture Song…" }
+    future: { action: "trends", label: L("Future", "Futur", "Futuro"),
+      text: L("What's next? Show me the trends shaping the future.", "I ara què? Ensenya'm les tendències que dibuixen el futur.", "¿Y ahora qué? Enséñame las tendencias que dibujan el futuro.") },
+    gigs: { action: "gigs", label: L("Gigs", "Projectes", "Proyectos"),
+      text: L("Show me the projects you've worked on.", "Ensenya'm els projectes en què has treballat.", "Enséñame los proyectos en los que has trabajado.") },
+    milestones: { action: "milestones", label: L("Milestones", "Fites", "Hitos"),
+      text: L("Show me the milestones that have marked your path.", "Ensenya'm les fites que han marcat el teu camí.", "Enséñame los hitos que han marcado tu camino.") },
+    playground: { action: "playground", label: L("Playground", "Playground", "Playground"),
+      text: L("Show me your web experiments.", "Ensenya'm els teus experiments web.", "Enséñame tus experimentos web.") },
+    personal: { action: "whatsapp", label: L("Contact", "Contacte", "Contacto"),
+      text: L("Hi! I'd love to get in touch with you personally. Can we talk?", "Hola! M'agradaria posar-me en contacte amb tu personalment. Podem parlar?", "¡Hola! Me encantaría ponerme en contacto contigo personalmente. ¿Podemos hablar?") },
+    offer: { action: "whatsapp", label: L("Offer a job", "Oferir feina", "Ofrecer trabajo"),
+      text: L("Hi! I have a job opportunity I'd like to offer you. Can we talk?", "Hola! Tinc una oportunitat de feina que t'he d'oferir. Podem parlar?", "¡Hola! Tengo una oportunidad de trabajo que ofrecerte. ¿Podemos hablar?") },
+    ask: { action: "whatsapp", label: L("Ask for a job", "Demanar feina", "Pedir trabajo"),
+      text: L("Hi! I'm looking for work. Is there a chance to join your team?", "Hola! Busco feina. Hi ha alguna possibilitat d'unir-me al teu equip?", "¡Hola! Busco trabajo. ¿Hay alguna posibilidad de unirme a tu equipo?") },
+    mwc: { action: "mwc", label: L("MWC tours", "MWC tours", "MWC tours"),
+      text: L("Show me your MWC tours, year by year.", "Ensenya'm els teus MWC tours, any per any.", "Enséñame tus MWC tours, año por año.") },
+    uxsong: { action: "link", label: L("UXccenture Song", "UXccenture Song", "UXccenture Song"),
+      text: L("Take me to UXccenture Song.", "Porta'm a UXccenture Song.", "Llévame a UXccenture Song."),
+      url: "https://dilemas.bonafont.dev", opening: L("Opening UXccenture Song…", "Obrint UXccenture Song…", "Abriendo UXccenture Song…") }
   };
 
   const INITIAL      = ["future", "gigs", "milestones", "playground", "personal"];
   const AFTER_FUTURE = ["mwc", "uxsong"];   /* apareixen en clicar el prompt Future */
   const AFTER_GIGS   = ["offer", "ask"];    /* apareixen després de mostrar els Gigs */
 
-  /* ---- Contingut de "Gigs": edita aquesta llista amb els teus projectes ----
-     id:     identificador únic (serveix per recordar "m'agrada" i "desats" en aquest navegador)
-     img:    clau d'una imatge incrustada (objecte IMAGES, al final del script)
-     mp4:    vídeo propi (carpeta media/) amb el seu poster; es reprodueix sol, en bucle i sense so
-     video:  ID d'un vídeo de YouTube (autoplay, sense so)
-     ratio:  proporció del suport (per defecte 1 / 1)
-     tags:   hashtags del sector del client
-     url:    pàgina del projecte (a la modal, icona ↗ per obrir-la en una pestanya nova)
-     frame:  true => la modal mostra la url dins d'un iframe (per defecte, vista de detall del gig) */
+  /* ================= Contingut ================= */
+  const ROLE = {
+    lead:   L("Project lead", "Cap de projecte", "Jefe de proyecto"),
+    collab: L("Project collaborator", "Col·laborador de projecte", "Colaborador de proyecto"),
+    okr:    L("OKR expert", "Expert en OKR", "Experto en OKR")
+  };
+  /* rol · empresa */
+  const M = (role, company) => L(role.en + " · " + company, role.ca + " · " + company, role.es + " · " + company);
+  const NEWAPP = L("New app design", "Disseny de la nova app", "Diseño de la nueva app");
+
+  /* ---- "Gigs": edita aquesta llista amb els teus projectes ----
+     img:   clau d'una imatge incrustada (objecte IMAGES, al final del script)
+     mp4:   vídeo propi (carpeta media/) amb el seu poster; es reprodueix sol, en bucle i sense so
+     video: ID d'un vídeo de YouTube (autoplay, sense so)
+     url:   pàgina del projecte (a la modal, icona ↗ per obrir-la en una pestanya nova)
+     frame: true => la modal mostra la url dins d'un iframe (per defecte, vista de detall del gig) */
   const SITE = "https://sites.google.com/view/scenarios-pw/projects/";
   const POSTS = [
     { id: "generalitat", client: "Generalitat de Catalunya", tile: "a", kicker: "iF Award 2026",
-      url: "https://ifdesign.com/en/winner-ranking/project/reinventing-public-services/766988",
-      img: "generalitat", ratio: "4 / 3", tags: ["publicsector"],
-      items: [
-        { title: "Reinventing Public Services", meta: "iF Award 2026" }
-      ] },
+      url: "https://ifdesign.com/en/winner-ranking/project/reinventing-public-services/766988", img: "generalitat",
+      items: [ { title: "Reinventing Public Services", meta: "iF Award 2026" } ] },
     { id: "lms", client: "La Meva Salut", tile: "b", kicker: "Generalitat de Catalunya",
-      mp4: "media/lms-ecosistema.mp4", poster: "media/lms-ecosistema.jpg", ratio: "16 / 9", tags: ["publicsector", "healthcare"],
-      items: [
-        { title: "Evolució de La Meva Salut", meta: "Digital health · Generalitat de Catalunya" }
-      ] },
-    { id: "cupra", client: "Cupra", tile: "d", kicker: "Accenture Song", url: SITE + "cupra",
-      video: "a47VF8tQszI", ratio: "16 / 9", tags: ["automotive"],
-      items: [
-        { title: "MyCupra App Design", meta: "Project lead · Accenture Song" }
-      ] },
+      mp4: "media/lms-ecosistema.mp4", poster: "media/lms-ecosistema.jpg",
+      items: [ { title: "Evolució de La Meva Salut", meta: L("Digital health · Generalitat de Catalunya", "Salut digital · Generalitat de Catalunya", "Salud digital · Generalitat de Catalunya") } ] },
+    { id: "cupra", client: "Cupra", tile: "d", kicker: "Accenture Song", url: SITE + "cupra", video: "a47VF8tQszI",
+      items: [ { title: "MyCupra App Design", meta: M(ROLE.lead, "Accenture Song") } ] },
     { id: "sabadell", client: "Banc Sabadell", tile: "c", kicker: "Accenture Song · RocaSalvatella", url: SITE + "banc-sabadell",
-      mp4: "media/sabadell-tarjetas.mp4", poster: "media/sabadell-tarjetas.jpg", ratio: "16 / 9", tags: ["banking"],
-      items: [
-        { title: "New app design", meta: "Project lead · Accenture Song" },
-        { title: "Hub Empresa",    meta: "OKR expert · RocaSalvatella" }
-      ] },
-    { id: "vw", client: "Volkswagen Group", tile: "b", kicker: "RocaSalvatella", url: SITE + "volkswagen-group",
-      video: "V93ocN5Bpik", ratio: "16 / 9", tags: ["automotive"],
-      items: [
-        { title: "iLAB VGED",                     meta: "Project lead · RocaSalvatella" },
-        { title: "Volkswagen Digital Experience", meta: "Project collaborator · RocaSalvatella" }
-      ] },
-    { id: "mango", client: "Mango", tile: "c", kicker: "Accenture Song", url: SITE + "mango",
-      img: "mango", ratio: "1100 / 787", tags: ["retail"],
-      items: [
-        { title: "MANGO Online Vision",              meta: "Project lead · Accenture Song" },
-        { title: "Digital Product Vision Statement", meta: "Project lead · Accenture Song" }
-      ] },
-    { id: "morabanc", client: "Morabanc", tile: "b", kicker: "Accenture Song", url: SITE + "morabanc",
-      img: "morabanc", ratio: "1 / 1", tags: ["banking"],
-      items: [
-        { title: "Morabanc Digital Strategy", meta: "Project lead · Accenture Song" },
-        { title: "New app design",            meta: "Project lead · Accenture Song" }
-      ] },
-    { id: "puig", client: "Puig", tile: "d", kicker: "Accenture Song", url: SITE + "puig",
-      img: "puig", ratio: "1 / 1", tags: ["beauty"],
-      items: [
-        { title: "CX Team Operating Model",            meta: "Project lead · Accenture Song" },
-        { title: "CX Operating Model Change strategy", meta: "Project lead · Accenture Song" }
-      ] },
-    { id: "acm", client: "ACM", tile: "b", kicker: "LLYC", url: SITE + "acm",
-      img: "acm", ratio: "1 / 1", tags: ["publicsector"],
-      items: [
-        { title: "Guia xarxes socials per a càrrecs electes i ens locals", meta: "Project lead · LLYC" }
-      ] },
-    { id: "uoc", client: "UOC", tile: "c", kicker: "Accenture", url: SITE + "uoc",
-      img: "uoc", ratio: "1 / 1", tags: ["publicsector"],
-      items: [
-        { title: "The future of Digital Consumption", meta: "Project lead · Accenture" }
-      ] }
+      mp4: "media/sabadell-tarjetas.mp4", poster: "media/sabadell-tarjetas.jpg",
+      items: [ { title: NEWAPP, meta: M(ROLE.lead, "Accenture Song") }, { title: "Hub Empresa", meta: M(ROLE.okr, "RocaSalvatella") } ] },
+    { id: "vw", client: "Volkswagen Group", tile: "b", kicker: "RocaSalvatella", url: SITE + "volkswagen-group", video: "V93ocN5Bpik",
+      items: [ { title: "iLAB VGED", meta: M(ROLE.lead, "RocaSalvatella") }, { title: "Volkswagen Digital Experience", meta: M(ROLE.collab, "RocaSalvatella") } ] },
+    { id: "mango", client: "Mango", tile: "c", kicker: "Accenture Song", url: SITE + "mango", img: "mango",
+      items: [ { title: "MANGO Online Vision", meta: M(ROLE.lead, "Accenture Song") }, { title: "Digital Product Vision Statement", meta: M(ROLE.lead, "Accenture Song") } ] },
+    { id: "morabanc", client: "Morabanc", tile: "b", kicker: "Accenture Song", url: SITE + "morabanc", img: "morabanc",
+      items: [ { title: "Morabanc Digital Strategy", meta: M(ROLE.lead, "Accenture Song") }, { title: NEWAPP, meta: M(ROLE.lead, "Accenture Song") } ] },
+    { id: "puig", client: "Puig", tile: "d", kicker: "Accenture Song", url: SITE + "puig", img: "puig",
+      items: [ { title: "CX Team Operating Model", meta: M(ROLE.lead, "Accenture Song") }, { title: "CX Operating Model Change strategy", meta: M(ROLE.lead, "Accenture Song") } ] },
+    { id: "acm", client: "ACM", tile: "b", kicker: "LLYC", url: SITE + "acm", img: "acm",
+      items: [ { title: L("Social media guide for elected officials and local bodies", "Guia xarxes socials per a càrrecs electes i ens locals", "Guía de redes sociales para cargos electos y entes locales"), meta: M(ROLE.lead, "LLYC") } ] },
+    { id: "uoc", client: "UOC", tile: "c", kicker: "Accenture", url: SITE + "uoc", img: "uoc",
+      items: [ { title: "The future of Digital Consumption", meta: M(ROLE.lead, "Accenture") } ] }
   ];
 
-/* ---- Contingut d'"MWC tours": un gig per any, el més recent primer ----
-     video:  ID d'un vídeo de YouTube (amb controls, sense autoplay)
-     slides: clau d'una presentació de SLIDES (diapositives en imatge + PDF original) */
+  /* ---- "MWC tours": una card per any, la més recent primer ----
+     video:  ID d'un vídeo de YouTube · slides: clau d'una presentació de SLIDES · thumb: a la card només es veu la miniatura */
   const MWC = [
-    { id: "mwc2026", year: 2026, tile: "b", kicker: "Mobile World Congress", video: "Bc6RfEb42Iw", tags: ["mwc"],
-      items: [ { title: "MWC 2026", meta: "Video" } ] },
-    { id: "mwc2025", year: 2025, tile: "c", kicker: "Mobile World Congress", video: "DDcNSxlfX_8", tags: ["mwc"],
-      items: [ { title: "MWC 2025", meta: "Video" } ] },
-    { id: "mwc2024", year: 2024, tile: "d", kicker: "Mobile World Congress", slides: "mwc24", tags: ["mwc", "partnertalks"],
-      items: [ { title: "An inspiring ride", meta: "A travel through the highlights of the MWC towards the future · Presentation, 25 slides" } ] }
+    { id: "mwc2026", client: "MWC 2026", tile: "b", kicker: "Mobile World Congress", video: "Bc6RfEb42Iw", thumb: true,
+      items: [ { title: "MWC 2026", meta: L("Video", "Vídeo", "Vídeo") } ] },
+    { id: "mwc2025", client: "MWC 2025", tile: "c", kicker: "Mobile World Congress", video: "DDcNSxlfX_8", thumb: true,
+      items: [ { title: "MWC 2025", meta: L("Video", "Vídeo", "Vídeo") } ] },
+    { id: "mwc2024", client: "MWC 2024", tile: "d", kicker: "Mobile World Congress", slides: "mwc24",
+      items: [ { title: "An inspiring ride", meta: L("A travel through the highlights of the MWC towards the future · Presentation, 25 slides",
+                                                    "Un viatge pels moments destacats del MWC cap al futur · Presentació, 25 diapositives",
+                                                    "Un viaje por lo más destacado del MWC hacia el futuro · Presentación, 25 diapositivas") } ] }
   ];
 
-  /* Diapositives (media/<carpeta>/slide-01.webp ...) i PDF original; alts: text alternatiu de cada diapositiva */
+  /* Diapositives (media/<carpeta>/slide-01.webp ...) i PDF original */
   const SLIDES = {
     mwc24: {
       dir: "media/mwc24/", count: 25, pdf: "media/MWC24_vged.pdf",
@@ -828,104 +968,101 @@
     }
   };
 
-/* ---- Contingut de "Playground": un gig per experiment ----
+  /* ---- "Playground": un gig per experiment ----
      src:   imatge (carpeta media/playground/); substitueix el fitxer per canviar-la
-     url:   web de l'experiment
      frame: true => la modal mostra la web dins d'un iframe (només si la web permet ser incrustada) */
   const PLAYGROUND = [
     { id: "pg-dilemas", client: "Dilemas", place: "Playground", tile: "a", kicker: "Playground · 01", url: "https://dilemas.bonafont.dev",
-      src: "media/playground/dilemas.jpg", ratio: "16 / 10", frame: true, tags: ["playground", "webexperiment"],
-      items: [ { title: "Dilemas", meta: "dilemas.bonafont.dev" } ] },
+      src: "media/playground/dilemas.jpg", frame: true, items: [ { title: "Dilemas", meta: "dilemas.bonafont.dev" } ] },
     { id: "pg-vertulias", client: "Vertulias", place: "Playground", tile: "b", kicker: "Playground · 02", url: "https://vertulias.bonafont.dev",
-      src: "media/playground/vertulias.jpg", ratio: "16 / 10", frame: true, tags: ["playground", "webexperiment"],
-      items: [ { title: "Vertulias", meta: "vertulias.bonafont.dev" } ] },
+      src: "media/playground/vertulias.jpg", frame: true, items: [ { title: "Vertulias", meta: "vertulias.bonafont.dev" } ] },
     { id: "pg-contextual", client: "Contextual", place: "Playground", tile: "c", kicker: "Playground · 03", url: "https://contextual.bonafont.dev",
-      src: "media/playground/contextual.jpg", ratio: "16 / 10", frame: true, tags: ["playground", "webexperiment"],
-      items: [ { title: "Contextual", meta: "contextual.bonafont.dev" } ] },
+      src: "media/playground/contextual.jpg", frame: true, items: [ { title: "Contextual", meta: "contextual.bonafont.dev" } ] },
     { id: "pg-mwctours", client: "MWC Tours", place: "Playground", tile: "d", kicker: "Playground · 04", url: "https://mwctours.bonafont.dev",
-      src: "media/playground/mwctours.jpg", ratio: "16 / 10", frame: true, tags: ["playground", "webexperiment"],
-      items: [ { title: "MWC Tours", meta: "mwctours.bonafont.dev" } ] }
+      src: "media/playground/mwctours.jpg", frame: true, items: [ { title: "MWC Tours", meta: "mwctours.bonafont.dev" } ] }
   ];
 
-  /* ---- "M'agrada" i "desats": guardats en aquest navegador (localStorage) ----
-     BASE_LIKES: m'agrada d'altres visitants. Un recompte compartit entre persones necessita un
-     servidor; mentre no n'hi hagi, el recompte només inclou el m'agrada d'aquest navegador. */
-  const BASE_LIKES = {};
-  const mem = {};
-  const store = {
-    read(k) {
-      try { return JSON.parse(localStorage.getItem(k)) || {}; }
-      catch (e) { return mem[k] || {}; }
-    },
-    write(k, v) {
-      mem[k] = v;
-      try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* sense emmagatzematge: queda en memòria */ }
-    }
-  };
-  let liked = store.read("bonafont.liked");
-  let saved = store.read("bonafont.saved");
-  const likeCount = (id) => (BASE_LIKES[id] || 0) + (liked[id] ? 1 : 0);
-  const likeText = (n) => n === 0 ? "Be the first to like this" : n === 1 ? "1 like" : n + " likes";
-
-  /* ---- Contingut de "Milestones", en ordre cronològic (data de finalització, d'expedició o d'inici de la feina) ----
-     kind: etiqueta · year: any gran · when: dia/mes o període · details: files [etiqueta, valor]
+  /* ---- "Milestones", en ordre cronològic (data de finalització, d'expedició o d'inici de la feina) ----
+     kind: tipus · year: any gran · when: dia/mes o període · details: files [etiqueta, valor]
      Color de la card: formacions i jornades (groc) · premis (vermell) · llocs de treball (blau) */
   const UPF = "Universitat Pompeu Fabra";
   const COLPIS = "Col·legi de Politòlegs i Sociòlegs de Catalunya";
+  const SUMMER = L(UPF + " · Summer course", UPF + " · Curs d'estiu", UPF + " · Curso de verano");
   const LI = (year, when, title, skills, extra) => ({
     kind: "LinkedIn Learning", year: year, when: when, title: title, note: "LinkedIn Learning",
     details: [["Completed", when + ", " + year], ["Skills", skills]].concat(extra || [])
   });
   const JOB = (year, when, title, company) => ({ kind: "Job", year: year, when: when, title: title, note: company });
 
+  const R = {
+    field:    L("Field Technician", "Tècnic de camp", "Técnico de campo"),
+    analyst:  L("Analyst", "Analista", "Analista"),
+    coord:    L("Project Coordinator", "Coordinador de projectes", "Coordinador de proyectos"),
+    editor:   L("Editor", "Editor", "Editor"),
+    consult:  L("Consultant", "Consultor", "Consultor"),
+    assoc:    L("Associate Professor", "Professor associat", "Profesor asociado"),
+    prof:     L("Professor", "Professor", "Profesor"),
+    manager:  L("Manager of Innovation and Business Transformation", "Responsable d'Innovació i Transformació de Negoci", "Responsable de Innovación y Transformación de Negocio"),
+    mentor:   L("Associate Professor & Mentor", "Professor associat i mentor", "Profesor asociado y mentor")
+  };
+
   const MILESTONES = [
-    { kind: "Event", year: 2001, when: "Oct 4–5", title: "Col·loquis de Vic: El Dret", note: "Societat Catalana de Filosofia",
-      details: [["Attended", "Oct 4–5, 2001"], ["Topic", "Law (El Dret)"]] },
-    { kind: "Award", year: 2005, title: "Winner of the university oratory contest" },
-    JOB(2005, "Mar – Jun 2005", "Field Technician", "Associació Jai' Caic"),
-    JOB(2006, "Apr – Sep 2006", "Analyst", "Institut Àgora"),
-    { kind: "Course", year: 2006, when: "Jul 3–14", title: "Com ser un venedor ideal?", note: UPF + " · Summer course",
+    { kind: "Event", year: 2001, when: "Oct 4–5", title: L("Vic Colloquia: Law", "Col·loquis de Vic: El Dret", "Coloquios de Vic: El Derecho"), note: "Societat Catalana de Filosofia",
+      details: [["Attended", "Oct 4–5, 2001"], ["Topic", L("Law (El Dret)", "El Dret", "El Derecho")]] },
+    { kind: "Award", year: 2005, title: L("Winner of the university oratory contest", "Guanyador del concurs d'oratòria universitari", "Ganador del concurso de oratoria universitario") },
+    JOB(2005, "Mar – Jun 2005", R.field, "Associació Jai' Caic"),
+    JOB(2006, "Apr – Sep 2006", R.analyst, "Institut Àgora"),
+    { kind: "Course", year: 2006, when: "Jul 3–14", title: L("How to be an ideal salesperson?", "Com ser un venedor ideal?", "¿Cómo ser un vendedor ideal?"), note: SUMMER,
       details: [["Period", "Jul 3–14, 2006"], ["Duration", "30 h"], ["Grade", "8 (Notable)"]] },
-    { kind: "Course", year: 2006, when: "Jul 3–14", title: "Dona i societat: una mirada des de Catalunya", note: UPF + " · Summer course",
-      details: [["Period", "Jul 3–14, 2006"], ["Duration", "30 h"], ["Grade", "10 (Matrícula d'honor)"]] },
-    { kind: "Course", year: 2006, when: "Sep 4–15", title: "L'Índia: una aproximació moderna a una cultura mil·lenària", note: UPF + " · Summer course",
-      details: [["Period", "Sep 4–15, 2006"], ["Duration", "30 h"], ["Grade", "9 (Excel·lent)"]] },
-    { kind: "Degree", year: 2006, when: "Oct 3", title: "Llicenciat en Ciències Polítiques i de l'Administració", note: UPF,
-      details: [["Type", "Official university degree"], ["Issued", "Oct 3, 2006"]] },
-    JOB(2007, "Apr – Dec 2007", "Project Coordinator", "22@Barcelona"),
+    { kind: "Course", year: 2006, when: "Jul 3–14", title: L("Women and society: a view from Catalonia", "Dona i societat: una mirada des de Catalunya", "Mujer y sociedad: una mirada desde Cataluña"), note: SUMMER,
+      details: [["Period", "Jul 3–14, 2006"], ["Duration", "30 h"], ["Grade", L("10 (Matrícula d'honor)", "10 (Matrícula d'honor)", "10 (Matrícula de honor)")]] },
+    { kind: "Course", year: 2006, when: "Sep 4–15", title: L("India: a modern approach to a millennia-old culture", "L'Índia: una aproximació moderna a una cultura mil·lenària", "La India: una aproximación moderna a una cultura milenaria"), note: SUMMER,
+      details: [["Period", "Sep 4–15, 2006"], ["Duration", "30 h"], ["Grade", L("9 (Excellent)", "9 (Excel·lent)", "9 (Sobresaliente)")]] },
+    { kind: "Degree", year: 2006, when: "Oct 3", title: L("Degree in Political Science and Administration", "Llicenciat en Ciències Polítiques i de l'Administració", "Licenciado en Ciencias Políticas y de la Administración"), note: UPF,
+      details: [["Type", L("Official university degree", "Títol universitari oficial", "Título universitario oficial")], ["Issued", "Oct 3, 2006"]] },
+    JOB(2007, "Apr – Dec 2007", R.coord, "22@Barcelona"),
     { kind: "Language", year: 2007, when: "June", title: "First Certificate in English (FCE)", note: "University of Cambridge ESOL",
-      details: [["Level", "B2 (CEFR)"], ["Grade", "C"], ["Exam", "June 2007"]] },
-    { kind: "Course", year: 2007, when: "Oct 9–25", title: "Construcció d'indicadors socials", note: COLPIS,
+      details: [["Level", L("B2 (CEFR)", "B2 (MECR)", "B2 (MCER)")], ["Grade", "C"], ["Exam", "June 2007"]] },
+    { kind: "Course", year: 2007, when: "Oct 9–25", title: L("Building social indicators", "Construcció d'indicadors socials", "Construcción de indicadores sociales"), note: COLPIS,
       details: [["Period", "Oct 9–25, 2007"], ["Duration", "18 h"]] },
-    JOB(2008, "Jan 2008 – Oct 2009", "Project Coordinator", "22@Barcelona"),
-    JOB(2008, "Apr – Jul 2008", "Editor", "Ajuntament de Vic"),
-    { kind: "Course", year: 2008, when: "Jun 10 – Jul 1", title: "Anàlisi de textos i continguts", note: COLPIS,
+    JOB(2008, "Jan 2008 – Oct 2009", R.coord, "22@Barcelona"),
+    JOB(2008, "Apr – Jul 2008", R.editor, "Ajuntament de Vic"),
+    { kind: "Course", year: 2008, when: "Jun 10 – Jul 1", title: L("Analysis of texts and content", "Anàlisi de textos i continguts", "Análisis de textos y contenidos"), note: COLPIS,
       details: [["Period", "Jun 10 – Jul 1, 2008"], ["Duration", "18 h"]] },
-    { kind: "Course", year: 2008, when: "Jul 14", title: "Estiu TIC T3: Màrqueting amb pocs recursos", note: "Cibernàrium · Barcelona Activa",
+    { kind: "Course", year: 2008, when: "Jul 14", title: L("ICT Summer T3: Marketing on a small budget", "Estiu TIC T3: Màrqueting amb pocs recursos", "Verano TIC T3: Márketing con pocos recursos"), note: "Cibernàrium · Barcelona Activa",
       details: [["Date", "Jul 14, 2008"], ["Duration", "16 h"]] },
-    { kind: "Master", year: 2008, when: "Dec 1", title: "Màster en Màrqueting Polític: Estratègies i Comunicació Política",
+    { kind: "Master", year: 2008, when: "Dec 1",
+      title: L("Master's in Political Marketing: Strategies and Political Communication", "Màster en Màrqueting Polític: Estratègies i Comunicació Política", "Máster en Marketing Político: Estrategias y Comunicación Política"),
       note: "Universitat Autònoma de Barcelona · Universidade de Santiago de Compostela",
-      details: [["Type", "Own degree (títol propi)"], ["Academic year", "2008–2009"], ["Grade", "Excel·lent"], ["Issued", "Dec 1, 2008"]] },
-    JOB(2009, "Jan – Sep 2009", "Consultant", "BCF Consultors"),
-    { kind: "Course", year: 2009, when: "May 8–16", title: "Planificació estratègica del territori", note: COLPIS,
+      details: [["Type", L("Own degree (títol propi)", "Títol propi", "Título propio")], ["Academic year", "2008–2009"],
+                ["Grade", L("Excellent", "Excel·lent", "Sobresaliente")], ["Issued", "Dec 1, 2008"]] },
+    JOB(2009, "Jan – Sep 2009", R.consult, "BCF Consultors"),
+    { kind: "Course", year: 2009, when: "May 8–16", title: L("Strategic planning of the territory", "Planificació estratègica del territori", "Planificación estratégica del territorio"), note: COLPIS,
       details: [["Period", "May 8–16, 2009"], ["Duration", "20 h"]] },
     { kind: "Language", year: 2009, when: "June", title: "Certificate in Advanced English (CAE)", note: "University of Cambridge ESOL",
-      details: [["Level", "C1 (CEFR)"], ["Grade", "C"], ["Exam", "June 2009"]] },
-    { kind: "Course", year: 2009, when: "Nov 26 – Dec 26", title: "Metodologia i planificació d'un procés participatiu", note: COLPIS,
+      details: [["Level", L("C1 (CEFR)", "C1 (MECR)", "C1 (MCER)")], ["Grade", "C"], ["Exam", "June 2009"]] },
+    { kind: "Course", year: 2009, when: "Nov 26 – Dec 26", title: L("Methodology and planning of a participatory process", "Metodologia i planificació d'un procés participatiu", "Metodología y planificación de un proceso participativo"), note: COLPIS,
       details: [["Period", "Nov 26 – Dec 26, 2009"], ["Duration", "18 h"]] },
     JOB(2010, "Mar 2010 – Sep 2016", "Key Account Manager", "LLYC"),
-    JOB(2011, "Jan 2011 – Jul 2013", "Associate Professor", "IL3 – Universitat de Barcelona (UB)"),
-    { kind: "Publication", year: 2011, title: "Co-author of the book “Freedoms of Expression and Information on the Internet and Social Networks: Exercise, Threats and Guarantees”" },
-    JOB(2013, "Oct 2013 – Nov 2024", "Associate Professor", "Blanquerna – Universitat Ramon Llull"),
-    JOB(2013, "Nov 2013 – Jan 2014", "Associate Professor", "Universitat Internacional de Catalunya (UIC)"),
-    JOB(2015, "Sep – Oct 2015", "Professor", "Online Business School"),
-    { kind: "Certificate", year: 2015, title: "Certified in Human Centered Design", note: "IDEO.org · +Acumen",
-      details: [["Course", "Design Kit: The Course for Human-Centered Design"], ["Format", "7-week online course"],
-                ["Topics", "Human-centered design research methods, concept generation, rapid prototyping"]] },
-    JOB(2016, "Sep 2016 – Jan 2022", "Manager of Innovation and Business Transformation", "RocaSalvatella"),
-    JOB(2017, "Oct 2017 – Jan 2024", "Associate Professor & Mentor", "UPF-IDEC"),
-    { kind: "Certificate", year: 2021, when: "Jun 29", title: "Impact Evaluation of Social Programs (JPAL101SPAx)", note: "MITx · Abdul Latif Jameel Poverty Action Lab · edX",
-      details: [["Type", "Verified certificate"], ["Issued", "Jun 29, 2021"], ["Effort", "30 h"]] },
+    JOB(2011, "Jan 2011 – Jul 2013", R.assoc, "IL3 – Universitat de Barcelona (UB)"),
+    { kind: "Publication", year: 2011, title: L("Co-author of the book “Freedoms of Expression and Information on the Internet and Social Networks: Exercise, Threats and Guarantees”",
+                                                "Coautor del llibre «Llibertats d'expressió i d'informació a Internet i a les xarxes socials: exercici, amenaces i garanties»",
+                                                "Coautor del libro «Libertades de expresión e información en Internet y las redes sociales: ejercicio, amenazas y garantías»") },
+    JOB(2013, "Oct 2013 – Nov 2024", R.assoc, "Blanquerna – Universitat Ramon Llull"),
+    JOB(2013, "Nov 2013 – Jan 2014", R.assoc, "Universitat Internacional de Catalunya (UIC)"),
+    JOB(2015, "Sep – Oct 2015", R.prof, "Online Business School"),
+    { kind: "Certificate", year: 2015, title: L("Certified in Human Centered Design", "Certificat en Disseny Centrat en les Persones", "Certificado en Diseño Centrado en las Personas"), note: "IDEO.org · +Acumen",
+      details: [["Course", "Design Kit: The Course for Human-Centered Design"],
+                ["Format", L("7-week online course", "Curs en línia de 7 setmanes", "Curso en línea de 7 semanas")],
+                ["Topics", L("Human-centered design research methods, concept generation, rapid prototyping",
+                             "Mètodes de recerca de disseny centrat en les persones, generació de conceptes i prototipatge ràpid",
+                             "Métodos de investigación de diseño centrado en las personas, generación de conceptos y prototipado rápido")]] },
+    JOB(2016, "Sep 2016 – Jan 2022", R.manager, "RocaSalvatella"),
+    JOB(2017, "Oct 2017 – Jan 2024", R.mentor, "UPF-IDEC"),
+    { kind: "Certificate", year: 2021, when: "Jun 29",
+      title: L("Impact Evaluation of Social Programs (JPAL101SPAx)", "Avaluació d'Impacte de Programes Socials (JPAL101SPAx)", "Evaluación de Impacto de Programas Sociales (JPAL101SPAx)"),
+      note: "MITx · Abdul Latif Jameel Poverty Action Lab · edX",
+      details: [["Type", L("Verified certificate", "Certificat verificat", "Certificado verificado")], ["Issued", "Jun 29, 2021"], ["Effort", "30 h"]] },
     JOB(2022, "Jan 2022 – May 2025", "Design & Digital Products Manager", "Accenture Song"),
     LI(2022, "Nov 15", "UX Foundations: Accessibility", "Computer Accessibility, Digital Accessibility", [["Duration", "1 h 20 min"]]),
     LI(2022, "Dec 14", "Design Thinking: Customer Experience", "Design Thinking, Customer Experience", [["Duration", "34 min"]]),
@@ -934,14 +1071,14 @@
     JOB(2025, "May 2025 – Present", "Digital Product Design Senior Manager & Product Strategy Craft Lead", "Accenture Song"),
     { kind: "Award", year: 2026, when: "Apr 27", title: "iF Award", note: "Reinventing Public Services · Generalitat de Catalunya",
       details: [
-        ["Award",       "iF DESIGN AWARD 2026"],
-        ["Project",     "Reinventing Public Services"],
-        ["Entity",      "Generalitat de Catalunya"],
-        ["Organiser",   "iF Design"],
-        ["Competition", "10,000+ entries from 70+ countries, 93 design categories"],
-        ["Award night", "Berlin · 27 April 2026"]
+        ["Award", "iF DESIGN AWARD 2026"],
+        ["Project", "Reinventing Public Services"],
+        ["Entity", "Generalitat de Catalunya"],
+        ["Organiser", "iF Design"],
+        ["Competition", L("10,000+ entries from 70+ countries, 93 design categories", "Més de 10.000 candidatures de més de 70 països, 93 categories de disseny", "Más de 10.000 candidaturas de más de 70 países, 93 categorías de diseño")],
+        ["Award night", L("Berlin · 27 April 2026", "Berlín · 27 d'abril de 2026", "Berlín · 27 de abril de 2026")]
       ],
-      link: { href: "https://ifdesign.com/en/winner-ranking/project/reinventing-public-services/766988", label: "View on iF Design ↗" } },
+      link: { href: "https://ifdesign.com/en/winner-ranking/project/reinventing-public-services/766988", label: UI.viewIF } },
     LI(2026, "Nov 23", "Scrum: The Basics", "Scrum", [["Credits", "1.00 PMI PDUs"]]),
     LI(2026, "Nov 23", "Project Management Foundations: Quality", "Project Management", [["Credits", "0.50 PMI PDUs"]]),
     LI(2026, "Nov 24", "Service Innovation", "Business Strategy", [["Duration", "58 min"]]),
@@ -960,31 +1097,32 @@
   ];
 
   const ICONS = {
-    heart: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1.1L12 21.2l7.8-7.7 1-1.1a5.5 5.5 0 0 0 0-7.8z"/></svg>',
-    bookmark: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>',
-    expand: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M21 8V5a2 2 0 0 0-2-2h-3"/><path d="M3 16v3a2 2 0 0 0 2 2h3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/></svg>',
     prev: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>',
     next: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>'
   };
 
+  /* ================= Elements de la pàgina ================= */
   const app = document.getElementById("app");
   const thread = document.getElementById("thread");
   const inner = document.getElementById("threadInner");
   const form = document.getElementById("composer");
   const ta = document.getElementById("prompt");
+  const promptLabel = document.getElementById("promptLabel");
   const send = document.getElementById("send");
   const chipsEl = document.getElementById("chips");
   const extraEl = document.getElementById("chipsExtra");
+  const langNav = document.getElementById("lang");
 
   let typing = false;
   let timer = null;
   let activeKey = null;
+  const LOG = [];   /* historial de la conversa: permet tornar-la a dibuixar en canviar d'idioma */
 
   /* YouTube només reprodueix incrustat si la pàgina té origen http(s) (no file:// ni iframes aïllats) */
   const CAN_EMBED = /^https?:$/.test(location.protocol) && location.origin !== "null";
 
   const wait = (ms) => new Promise((r) => setTimeout(r, reduceMotion ? Math.min(ms, 150) : ms));
-  const matchKey = (v) => Object.keys(PROMPTS).find((k) => PROMPTS[k].text === v.trim()) || null;
+  const matchKey = (v) => Object.keys(PROMPTS).find((k) => T(PROMPTS[k].text) === v.trim()) || null;
 
   /* ---------- Prompts (chips) ---------- */
   function addChip(key, i, late) {
@@ -995,7 +1133,7 @@
     b.dataset.key = key;
     b.setAttribute("aria-pressed", "false");
     b.style.setProperty("--i", i);
-    b.textContent = PROMPTS[key].label;
+    b.textContent = T(PROMPTS[key].label);
     (late ? extraEl : chipsEl).appendChild(b);
   }
   function revealChips(keys) { keys.forEach((k, i) => addChip(k, i, true)); }
@@ -1014,7 +1152,7 @@
     const action = key ? PROMPTS[key].action : "whatsapp";   /* text lliure => WhatsApp */
     const toWhatsApp = has && action === "whatsapp";
     send.classList.toggle("wa", toWhatsApp);
-    send.setAttribute("aria-label", toWhatsApp ? "Send via WhatsApp" : "Send");
+    send.setAttribute("aria-label", T(toWhatsApp ? UI.sendWa : UI.send));
   }
   function resize() { ta.style.height = "auto"; ta.style.height = Math.min(ta.scrollHeight, 144) + "px"; }
 
@@ -1041,7 +1179,7 @@
     const key = chip.dataset.key;
     activeKey = key;
     setActive(key);
-    typeInto(PROMPTS[key].text);
+    typeInto(T(PROMPTS[key].text));
     if (key === "future") revealChips(AFTER_FUTURE);
     if (matchMedia("(hover: hover)").matches) ta.focus({ preventScroll: true });
   };
@@ -1065,56 +1203,65 @@
   /* ---------- Missatges ---------- */
   function toBottom() { thread.scrollTo({ top: thread.scrollHeight, behavior: reduceMotion ? "auto" : "smooth" }); }
 
-  function addUser(text) {
+  function addUser(text, quiet) {
     const el = document.createElement("div");
-    el.className = "msg user";
+    el.className = "msg user" + (quiet ? " replay" : "");
     const b = document.createElement("div");
     b.className = "bubble";
     b.textContent = text;
     el.appendChild(b);
     inner.appendChild(el);
-    toBottom();
+    if (!quiet) toBottom();
   }
 
-  function addBot(noWho) {
+  function addBot(noWho, quiet) {
     const el = document.createElement("div");
-    el.className = "msg bot";
+    el.className = "msg bot" + (quiet ? " replay" : "");
     el.innerHTML =
       (noWho ? "" : '<div class="who"><span class="avatar" aria-hidden="true"></span><span class="name">BONAFONT</span></div>') +
-      '<div class="body"><div class="typing" aria-label="Typing"><i></i><i></i><i></i></div></div>';
+      '<div class="body"><div class="typing" aria-label="' + esc(T(UI.typing)) + '"><i></i><i></i><i></i></div></div>';
     inner.appendChild(el);
-    toBottom();
+    if (!quiet) toBottom();
     return { el, body: el.querySelector(".body") };
   }
 
-  /* ---------- Gigs (feed) ---------- */
+  /* ---------- Cards dels carrusels (Gigs, Playground, MWC tours) ---------- */
+  function slideSrc(cfg, i) { return cfg.dir + "slide-" + String(i + 1).padStart(2, "0") + ".webp"; }
+  function slideAlt(cfg, i) { return (lang === "en" && cfg.alts[i]) ? cfg.alts[i] : T(slideOf(i + 1, cfg.count)); }
+
   function feedHTML(list, label, listName) {
     const posts = list.map((p, i) => {
-      const tile = '<div class="tile tile-' + p.tile + '"><span class="tile-kicker">' + p.kicker + '</span><span class="tile-title">' + p.client + '</span></div>';
-      const ratio = "4 / 3";   /* carrusel: totes les cards amb el mateix format de suport */
+      const tile = '<div class="tile tile-' + p.tile + '"><span class="tile-kicker">' + esc(p.kicker) + '</span><span class="tile-title">' + esc(p.client) + '</span></div>';
       let media = "";
-      if (p.video) {
-        /* pòster de YouTube mentre carrega (i per a qui prefereix menys moviment) */
+      let bg = false;
+      if (p.thumb && p.video) {
+        /* MWC (vídeo): miniatura amb icona de reproduir; el vídeo s'obre a la modal */
+        media = '<img src="https://i.ytimg.com/vi/' + p.video + '/mqdefault.jpg" alt="" referrerpolicy="no-referrer" draggable="false"><span class="play" aria-hidden="true"></span>';
+      } else if (p.slides) {
+        /* MWC (PDF): primera diapositiva; la presentació s'obre a la modal */
+        media = '<img src="' + slideSrc(SLIDES[p.slides], 0) + '" alt="" draggable="false"><span class="badge" aria-hidden="true">PDF · ' + SLIDES[p.slides].count + '</span>';
+      } else if (p.video) {
+        bg = true;
         media = '<img src="https://i.ytimg.com/vi/' + p.video + '/mqdefault.jpg" alt="" referrerpolicy="no-referrer" draggable="false">';
         if (CAN_EMBED) {
           /* vídeo en bucle sense so */
           media += '<iframe data-src="https://www.youtube-nocookie.com/embed/' + p.video + '?autoplay=1&mute=1&loop=1&playlist=' + p.video +
-            '&controls=0&playsinline=1&modestbranding=1&rel=0&disablekb=1&iv_load_policy=3" title="' + p.client + ' video" ' +
+            '&controls=0&playsinline=1&modestbranding=1&rel=0&disablekb=1&iv_load_policy=3" title="' + esc(p.client) + '" ' +
             'allow="autoplay; encrypted-media; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin" tabindex="-1" aria-hidden="true"></iframe>';
         }
       } else if (p.mp4) {
-        /* vídeo propi: sense so, en bucle; es reprodueix només quan es veu */
+        bg = true;
         media = '<video muted loop playsinline preload="none" disablepictureinpicture aria-hidden="true" tabindex="-1" poster="' + p.poster + '" src="' + p.mp4 + '"></video>';
       } else if (p.src) {
-        media = '<img src="' + p.src + '" alt="' + p.client + '" draggable="false">';
+        media = '<img src="' + p.src + '" alt="' + esc(p.client) + '" draggable="false">';
       } else if (p.img && IMAGES[p.img]) {
-        media = '<img src="' + IMAGES[p.img] + '" alt="' + p.client + '" draggable="false">';
+        media = '<img src="' + IMAGES[p.img] + '" alt="' + esc(p.client) + '" draggable="false">';
       }
       const lines = p.items.map((x) =>
-        '<span class="line"><b>' + x.title + '</b><span class="meta">' + x.meta + '</span></span>').join("");
-      return '<article class="post" role="button" tabindex="0" aria-haspopup="dialog" aria-label="' + esc(p.client) + '" data-modal data-list="' + listName + '" data-idx="' + i + '" data-id="' + p.id + '" style="--i:' + i + '">' +
-        '<div class="post-head"><span class="avatar" aria-hidden="true"></span><div><strong>bonafont</strong><small>' + (p.place || p.client) + '</small></div></div>' +
-        '<div class="media" style="--ar:' + ratio + '"' + (p.video || p.mp4 ? ' data-video' : '') + '>' + tile + media + '</div>' +
+        '<span class="line"><b>' + esc(T(x.title)) + '</b><span class="meta">' + esc(T(x.meta)) + '</span></span>').join("");
+      return '<article class="post" role="button" tabindex="0" aria-haspopup="dialog" aria-label="' + esc(p.client) + '" data-modal data-list="' + listName + '" data-idx="' + i + '" style="--i:' + i + '">' +
+        '<div class="post-head"><span class="avatar" aria-hidden="true"></span><div><strong>bonafont</strong><small>' + esc(p.place || p.client) + '</small></div></div>' +
+        '<div class="media" style="--ar:4 / 3"' + (bg ? ' data-video' : '') + '>' + tile + media + '</div>' +
         '<p class="caption">' + lines + '</p>' +
       '</article>';
     }).join("");
@@ -1122,150 +1269,13 @@
     return carouselHTML(posts, "", label);
   }
 
-/* ---------- MWC tours (feed) ---------- */
-  const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-
-  function slideSrc(cfg, i) { return cfg.dir + "slide-" + String(i + 1).padStart(2, "0") + ".webp"; }
-
-  function mwcHTML() {
-    const cards = MWC.map((m, i) => {
-      const tile = '<div class="tile tile-' + m.tile + '"><span class="tile-kicker">' + m.kicker + '</span><span class="tile-title">MWC ' + m.year + '</span></div>';
-      let media, go;
-      if (m.video) {
-        let inner = '<img src="https://i.ytimg.com/vi/' + m.video + '/mqdefault.jpg" alt="" referrerpolicy="no-referrer" draggable="false">';
-        if (CAN_EMBED) {
-          inner += '<iframe class="player" src="https://www.youtube-nocookie.com/embed/' + m.video + '?rel=0&modestbranding=1&playsinline=1" title="MWC ' + m.year + ' video" ' +
-            'allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin" loading="lazy"></iframe>';
-        } else {
-          inner += '<a class="watch" href="https://www.youtube.com/watch?v=' + m.video + '" target="_blank" rel="noopener">▶ Watch on YouTube</a>';
-        }
-        media = '<div class="media" style="--ar:16 / 9">' + tile + inner + '</div>';
-        go = '<a class="go" href="https://www.youtube.com/watch?v=' + m.video + '" target="_blank" rel="noopener">YouTube ↗</a>';
-      } else {
-        const cfg = SLIDES[m.slides];
-        media = '<div class="media slides" data-slides="' + m.slides + '" data-i="0" tabindex="0" role="group" aria-roledescription="carousel" aria-label="MWC ' + m.year + ' slides" style="--ar:16 / 9">' + tile +
-          '<img class="slide" src="' + slideSrc(cfg, 0) + '" alt="' + esc(cfg.alts[0]) + '" draggable="false">' +
-          '<button class="slide-nav prev" type="button" aria-label="Previous slide" disabled>' + ICONS.prev + '</button>' +
-          '<button class="slide-nav next" type="button" aria-label="Next slide">' + ICONS.next + '</button>' +
-          '<span class="slide-count">1 / ' + cfg.count + '</span></div>';
-        go = '<a class="go" href="' + cfg.pdf + '" target="_blank" rel="noopener">Open PDF ↗</a>';
-      }
-      const lines = m.items.map((x) => '<span class="line"><b>' + x.title + '</b><span class="meta">' + x.meta + '</span></span>').join("");
-      const tags = '<span class="tags">' + m.tags.map((t) => '#' + t).join(" ") + '</span>';
-      const isLiked = !!liked[m.id], isSaved = !!saved[m.id];
-      return '<article class="post" data-id="' + m.id + '" style="--i:' + i + '">' +
-        '<div class="post-head"><span class="avatar" aria-hidden="true"></span><div><strong>bonafont</strong><small>MWC ' + m.year + '</small></div>' + go + '</div>' +
-        media +
-        '<div class="actions">' +
-          '<div class="left">' +
-            '<button class="act like" type="button" aria-pressed="' + isLiked + '" aria-label="Like">' + ICONS.heart + '</button>' +
-            '<button class="act fs" type="button" aria-label="Full screen">' + ICONS.expand + '</button>' +
-          '</div>' +
-          '<button class="act save" type="button" aria-pressed="' + isSaved + '" aria-label="' + (isSaved ? "Saved" : "Save") + '">' + ICONS.bookmark + '</button>' +
-        '</div>' +
-        '<p class="likes">' + likeText(likeCount(m.id)) + '</p>' +
-        '<p class="caption">' + lines + tags + '</p>' +
-      '</article>';
-    }).join("");
-
-    return '<div class="feed">' +
-      '<header class="profile"><span class="avatar big" aria-hidden="true"></span>' +
-      '<div><strong>bonafont</strong><span class="meta">MWC tours · ' + MWC.length + ' editions</span></div></header>' +
-      cards + '</div>';
-  }
-
-  /* ---------- Visor de diapositives i pantalla completa ---------- */
-  const lb = document.getElementById("lb");
-  const lbImg = lb.querySelector(".lb-img");
-  const lbCount = lb.querySelector(".lb-count");
-  let lbViewer = null;
-  let lbReturn = null;
-
-  function showSlide(viewer, i) {
-    const cfg = SLIDES[viewer.dataset.slides];
-    i = Math.max(0, Math.min(cfg.count - 1, i));
-    viewer.dataset.i = i;
-    const img = viewer.querySelector(".slide");
-    img.src = slideSrc(cfg, i);
-    img.alt = cfg.alts[i] || "Slide " + (i + 1);
-    viewer.querySelector(".slide-count").textContent = (i + 1) + " / " + cfg.count;
-    viewer.querySelector(".prev").disabled = i === 0;
-    viewer.querySelector(".next").disabled = i === cfg.count - 1;
-    [i - 1, i + 1].forEach((j) => { if (j >= 0 && j < cfg.count) new Image().src = slideSrc(cfg, j); });   /* precàrrega */
-    if (lbViewer === viewer) syncLb();
-  }
-
-  function syncLb() {
-    const cfg = SLIDES[lbViewer.dataset.slides];
-    const i = +lbViewer.dataset.i;
-    lbImg.src = slideSrc(cfg, i);
-    lbImg.alt = cfg.alts[i] || "Slide " + (i + 1);
-    lbCount.textContent = (i + 1) + " / " + cfg.count;
-    lb.querySelector(".prev").disabled = i === 0;
-    lb.querySelector(".next").disabled = i === cfg.count - 1;
-  }
-
-  function openLb(viewer) {
-    lbViewer = viewer;
-    lbReturn = document.activeElement;
-    syncLb();
-    lb.hidden = false;
-    if (lb.requestFullscreen) { const r = lb.requestFullscreen(); if (r && r.catch) r.catch(() => {}); }   /* a l'iPhone només es veu la capa */
-    lb.querySelector(".lb-close").focus({ preventScroll: true });
-  }
-
-  function closeLb() {
-    if (lb.hidden) return;
-    lb.hidden = true;
-    if (document.fullscreenElement === lb && document.exitFullscreen) { const r = document.exitFullscreen(); if (r && r.catch) r.catch(() => {}); }
-    lbViewer = null;
-    if (lbReturn && lbReturn.focus) lbReturn.focus({ preventScroll: true });
-  }
-
-  const step = (d) => { if (lbViewer) showSlide(lbViewer, +lbViewer.dataset.i + d); };
-
-  lb.querySelector(".lb-close").addEventListener("click", closeLb);
-  lb.querySelector(".prev").addEventListener("click", () => step(-1));
-  lb.querySelector(".next").addEventListener("click", () => step(1));
-  document.addEventListener("fullscreenchange", () => { if (!document.fullscreenElement && !lb.hidden) closeLb(); });
-  document.addEventListener("keydown", (e) => {
-    if (lb.hidden) return;
-    if (e.key === "Escape") closeLb();
-    else if (e.key === "ArrowRight") step(1);
-    else if (e.key === "ArrowLeft") step(-1);
-  });
-
-  /* Gest de lliscar (pantalles tàctils) */
-  function swipe(el, onStep) {
-    let x0 = null;
-    el.addEventListener("pointerdown", (e) => { x0 = e.clientX; });
-    el.addEventListener("pointerup", (e) => {
-      if (x0 === null) return;
-      const dx = e.clientX - x0;
-      x0 = null;
-      if (Math.abs(dx) > 45) onStep(dx < 0 ? 1 : -1);
-    });
-    el.addEventListener("pointercancel", () => { x0 = null; });
-  }
-  swipe(lbImg, step);
-
-  /* Botó de pantalla completa de cada card */
-  function goFullscreen(post) {
-    const viewer = post.querySelector(".slides");
-    if (viewer) { openLb(viewer); return; }
-    const f = post.querySelector("iframe.player");
-    if (f && f.requestFullscreen) { const r = f.requestFullscreen(); if (r && r.catch) r.catch(() => {}); return; }
-    const link = post.querySelector(".go, .watch");
-    if (link) window.open(link.href, "_blank");
-  }
-
-/* ---------- Carrusel horitzontal ---------- */
+  /* ---------- Carrusel horitzontal ---------- */
   function carouselHTML(cards, header, label, cls) {
     return '<div class="deck">' + header +
-      '<div class="carousel" role="region" aria-roledescription="carousel" aria-label="' + label + '">' +
-        '<button class="car-nav prev" type="button" aria-label="Previous" disabled>' + ICONS.prev + '</button>' +
+      '<div class="carousel" role="region" aria-roledescription="carousel" aria-label="' + esc(label) + '">' +
+        '<button class="car-nav prev" type="button" aria-label="' + esc(T(UI.prev)) + '" disabled>' + ICONS.prev + '</button>' +
         '<div class="track' + (cls ? ' ' + cls : '') + '" tabindex="0">' + cards + '</div>' +
-        '<button class="car-nav next" type="button" aria-label="Next">' + ICONS.next + '</button>' +
+        '<button class="car-nav next" type="button" aria-label="' + esc(T(UI.next)) + '">' + ICONS.next + '</button>' +
       '</div>' +
       '<div class="car-count" aria-live="polite"></div>' +
     '</div>';
@@ -1310,22 +1320,9 @@
 
   function bindFeed(root) {
     bindCarousels(root);
-    root.addEventListener("error", (e) => { if (e.target.tagName === "IMG" && !e.target.classList.contains("slide")) e.target.remove(); }, true);
+    root.addEventListener("error", (e) => { if (e.target.tagName === "IMG") e.target.remove(); }, true);
 
-    /* Visors de diapositives: fletxes, teclat, gest de lliscar i doble clic per a pantalla completa */
-    root.querySelectorAll(".slides").forEach((viewer) => {
-      viewer.querySelector(".prev").addEventListener("click", () => showSlide(viewer, +viewer.dataset.i - 1));
-      viewer.querySelector(".next").addEventListener("click", () => showSlide(viewer, +viewer.dataset.i + 1));
-      viewer.addEventListener("keydown", (e) => {
-        const i = +viewer.dataset.i;
-        if (e.key === "ArrowRight") { e.preventDefault(); showSlide(viewer, i + 1); }
-        else if (e.key === "ArrowLeft") { e.preventDefault(); showSlide(viewer, i - 1); }
-      });
-      viewer.addEventListener("dblclick", () => openLb(viewer));
-      swipe(viewer, (d) => showSlide(viewer, +viewer.dataset.i + d));
-    });
-
-    /* Vídeos: es carreguen/reprodueixen en entrar a pantalla i s'aturen en sortir */
+    /* Vídeos de fons: es carreguen/reprodueixen en entrar a pantalla i s'aturen en sortir */
     const videos = [...root.querySelectorAll("[data-video]")].filter((v) => v.querySelector("iframe, video"));
     if (videos.length && !reduceMotion && "IntersectionObserver" in window) {
       const io = new IntersectionObserver((entries) => {
@@ -1344,42 +1341,6 @@
       }, { root: thread, threshold: 0.25 });
       videos.forEach((v) => io.observe(v));
     }
-
-    /* M'agrada: s'actualitza el botó, el recompte i es recorda en aquest navegador */
-    const setLike = (post, on) => {
-      const id = post.dataset.id;
-      if (on) liked[id] = true; else delete liked[id];
-      store.write("bonafont.liked", liked);
-      post.querySelector(".like").setAttribute("aria-pressed", String(on));
-      post.querySelector(".likes").textContent = likeText(likeCount(id));
-    };
-    /* Desat: es guarda als favorits d'aquest navegador */
-    const setSave = (post, on) => {
-      const id = post.dataset.id;
-      if (on) saved[id] = true; else delete saved[id];
-      store.write("bonafont.saved", saved);
-      const b = post.querySelector(".save");
-      b.setAttribute("aria-pressed", String(on));
-      b.setAttribute("aria-label", on ? "Saved" : "Save");
-    };
-
-    root.addEventListener("click", (e) => {
-      const btn = e.target.closest(".act");
-      if (!btn) return;
-      const post = btn.closest(".post");
-      if (btn.classList.contains("fs")) { goFullscreen(post); return; }
-      const on = btn.getAttribute("aria-pressed") !== "true";
-      if (btn.classList.contains("like")) setLike(post, on); else setSave(post, on);
-    });
-    root.addEventListener("dblclick", (e) => {
-      const media = e.target.closest("[data-dbl]");
-      if (!media) return;
-      setLike(media.closest(".post"), true);
-      const pop = media.querySelector(".heart-pop");
-      pop.classList.remove("go");
-      void pop.offsetWidth;
-      pop.classList.add("go");
-    });
   }
 
   /* ---------- Milestones ---------- */
@@ -1395,18 +1356,18 @@
 
   function milestonesHTML() {
     const cards = MILESTONES.map((m, i) =>
-      '<article class="mcard ' + catClass(m) + '" role="button" tabindex="0" aria-haspopup="dialog" aria-label="' + esc(m.title) + '" data-modal data-list="milestones" data-idx="' + i + '" style="--i:' + i + '">' +
-        (m.kind ? '<span class="mkind">' + m.kind + '</span>' : "") +
+      '<article class="mcard ' + catClass(m) + '" role="button" tabindex="0" aria-haspopup="dialog" aria-label="' + esc(T(m.title)) + '" data-modal data-list="milestones" data-idx="' + i + '" style="--i:' + i + '">' +
+        (m.kind ? '<span class="mkind">' + esc(W(m.kind)) + '</span>' : "") +
         '<span class="year">' + m.year + '</span>' +
-        (m.when ? '<span class="when">' + m.when + '</span>' : "") +
-        '<h3 class="name">' + m.title + '</h3>' +
-        (m.note ? '<p class="note">' + m.note + '</p>' : "") +
+        (m.when ? '<span class="when">' + esc(dl(m.when)) + '</span>' : "") +
+        '<h3 class="name">' + esc(T(m.title)) + '</h3>' +
+        (m.note ? '<p class="note">' + esc(T(m.note)) + '</p>' : "") +
       '</article>').join("");
-    const legend = '<div class="legend" aria-label="Color code">' +
-      '<span class="c-train"><i></i>Training &amp; events</span>' +
-      '<span class="c-award"><i></i>Awards</span>' +
-      '<span class="c-job"><i></i>Jobs</span></div>';
-    return carouselHTML(cards, legend, "Milestones", "top");
+    const legend = '<div class="legend" aria-label="' + esc(T(UI.legendAria)) + '">' +
+      '<span class="c-train"><i></i>' + esc(T(UI.legendTrain)) + '</span>' +
+      '<span class="c-award"><i></i>' + esc(T(UI.legendAward)) + '</span>' +
+      '<span class="c-job"><i></i>' + esc(T(UI.legendJob)) + '</span></div>';
+    return carouselHTML(cards, legend, T(UI.regionMs), "top");
   }
 
   /* ---------- Modal a pantalla completa (cards dels carrusels) ---------- */
@@ -1418,9 +1379,10 @@
   let modalReturn = null;
 
   const FRAME_SANDBOX = "allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox allow-presentation allow-modals allow-downloads";
+  const YT_ALLOW = "accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture; fullscreen";
 
   function detailLines(items) {
-    return items.map((x) => '<span class="line"><b>' + esc(x.title) + '</b><span class="meta">' + esc(x.meta) + '</span></span>').join("");
+    return items.map((x) => '<span class="line"><b>' + esc(T(x.title)) + '</b><span class="meta">' + esc(T(x.meta)) + '</span></span>').join("");
   }
 
   /* Gig / experiment sense iframe: suport gran + informació */
@@ -1428,9 +1390,8 @@
     let media = "";
     if (p.video) {
       media = CAN_EMBED
-        ? '<iframe class="dmedia" src="https://www.youtube-nocookie.com/embed/' + p.video + '?rel=0&modestbranding=1&playsinline=1" title="' + esc(p.client) + ' video" ' +
-          'allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>'
-        : '<a class="ext" href="https://www.youtube.com/watch?v=' + p.video + '" target="_blank" rel="noopener">▶ Watch on YouTube</a>';
+        ? '<iframe class="dmedia" src="https://www.youtube-nocookie.com/embed/' + p.video + '?rel=0&modestbranding=1&playsinline=1" title="' + esc(p.client) + '" allow="' + YT_ALLOW + '" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>'
+        : '<a class="ext" href="https://www.youtube.com/watch?v=' + p.video + '" target="_blank" rel="noopener">' + esc(T(UI.watchYT)) + '</a>';
     } else if (p.mp4) {
       media = '<video class="dmedia" controls autoplay muted loop playsinline poster="' + p.poster + '" src="' + p.mp4 + '"></video>';
     } else if (p.src) {
@@ -1444,36 +1405,96 @@
 
   /* Experiment: la web dins d'un iframe a pantalla completa */
   function frameView(p) {
-    return '<div class="frame-wrap"><p class="frame-loading"><span>Loading…</span><small>If it doesn’t load, use ↗ (top right) to open it in a new tab.</small></p>' +
+    return '<div class="frame-wrap"><p class="frame-loading"><span>' + esc(T(UI.loading)) + '</span><small>' + esc(T(UI.frameHelp)) + '</small></p>' +
       '<iframe class="frame" src="' + p.url + '" title="' + esc(p.client) + '" sandbox="' + FRAME_SANDBOX + '" ' +
       'allow="fullscreen; autoplay; clipboard-write" referrerpolicy="strict-origin-when-cross-origin"></iframe></div>';
+  }
+
+  /* MWC: vídeo a gran mida */
+  function videoStage(m) {
+    if (!CAN_EMBED) {
+      return '<div class="stage"><a class="ext" href="https://www.youtube.com/watch?v=' + m.video + '" target="_blank" rel="noopener">' + esc(T(UI.watchYT)) + '</a></div>';
+    }
+    return '<div class="stage"><iframe class="stage-frame" src="https://www.youtube-nocookie.com/embed/' + m.video + '?rel=0&modestbranding=1&playsinline=1&autoplay=1" ' +
+      'title="' + esc(m.client) + '" allow="' + YT_ALLOW + '" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>';
+  }
+
+  /* MWC: presentació (diapositives) a gran mida, amb fletxes, teclat i gest de lliscar */
+  function slidesStage(m) {
+    const cfg = SLIDES[m.slides];
+    return '<div class="stage slides-stage" data-slides="' + m.slides + '" data-i="0">' +
+      '<img class="stage-img" src="' + slideSrc(cfg, 0) + '" alt="' + esc(slideAlt(cfg, 0)) + '" draggable="false">' +
+      '<button class="lb-nav prev" type="button" aria-label="' + esc(T(UI.prevSlide)) + '" disabled>' + ICONS.prev + '</button>' +
+      '<button class="lb-nav next" type="button" aria-label="' + esc(T(UI.nextSlide)) + '">' + ICONS.next + '</button>' +
+      '<span class="lb-count" aria-live="polite">1 / ' + cfg.count + '</span></div>';
+  }
+
+  function showStage(stage, i) {
+    const cfg = SLIDES[stage.dataset.slides];
+    i = Math.max(0, Math.min(cfg.count - 1, i));
+    stage.dataset.i = i;
+    const img = stage.querySelector(".stage-img");
+    img.src = slideSrc(cfg, i);
+    img.alt = slideAlt(cfg, i);
+    stage.querySelector(".lb-count").textContent = (i + 1) + " / " + cfg.count;
+    stage.querySelector(".prev").disabled = i === 0;
+    stage.querySelector(".next").disabled = i === cfg.count - 1;
+    [i - 1, i + 1].forEach((j) => { if (j >= 0 && j < cfg.count) new Image().src = slideSrc(cfg, j); });   /* precàrrega */
+  }
+
+  /* Gest de lliscar (pantalles tàctils) */
+  function swipe(el, onStep) {
+    let x0 = null;
+    el.addEventListener("pointerdown", (e) => { x0 = e.clientX; });
+    el.addEventListener("pointerup", (e) => {
+      if (x0 === null) return;
+      const dx = e.clientX - x0;
+      x0 = null;
+      if (Math.abs(dx) > 45) onStep(dx < 0 ? 1 : -1);
+    });
+    el.addEventListener("pointercancel", () => { x0 = null; });
+  }
+
+  function bindStage(stage) {
+    const go = (d) => showStage(stage, +stage.dataset.i + d);
+    stage.querySelector(".prev").addEventListener("click", () => go(-1));
+    stage.querySelector(".next").addEventListener("click", () => go(1));
+    swipe(stage.querySelector(".stage-img"), go);
   }
 
   /* Milestone: card ampliada amb tots els detalls */
   function msDetail(m) {
     const det = m.details
-      ? '<dl class="details">' + m.details.map((d) => '<dt>' + esc(d[0]) + '</dt><dd>' + esc(d[1]) + '</dd>').join("") + '</dl>'
+      ? '<dl class="details">' + m.details.map((d) => {
+          const v = DATE_LABELS.indexOf(d[0]) >= 0 ? dl(T(d[1])) : T(d[1]);
+          return '<dt>' + esc(W(d[0])) + '</dt><dd>' + esc(v) + '</dd>';
+        }).join("") + '</dl>'
       : "";
-    const link = m.link ? '<a class="ext" href="' + m.link.href + '" target="_blank" rel="noopener">' + esc(m.link.label) + '</a>' : "";
+    const link = m.link ? '<a class="ext" href="' + m.link.href + '" target="_blank" rel="noopener">' + esc(T(m.link.label)) + '</a>' : "";
     return '<div class="detail detail-ms ' + catClass(m) + '"><div class="ms-big">' +
-      (m.kind ? '<span class="mkind">' + esc(m.kind) + '</span>' : "") +
+      (m.kind ? '<span class="mkind">' + esc(W(m.kind)) + '</span>' : "") +
       '<span class="year">' + m.year + '</span>' +
-      (m.when ? '<span class="when">' + esc(m.when) + '</span>' : "") +
-      '<h3 class="name">' + esc(m.title) + '</h3>' +
-      (m.note ? '<p class="note">' + esc(m.note) + '</p>' : "") + det + link + '</div></div>';
+      (m.when ? '<span class="when">' + esc(dl(m.when)) + '</span>' : "") +
+      '<h3 class="name">' + esc(T(m.title)) + '</h3>' +
+      (m.note ? '<p class="note">' + esc(T(m.note)) + '</p>' : "") + det + link + '</div></div>';
   }
 
   function openModal(card) {
-    const lists = { gigs: POSTS, playground: PLAYGROUND, milestones: MILESTONES };
-    const item = lists[card.dataset.list][+card.dataset.idx];
+    const lists = { gigs: POSTS, playground: PLAYGROUND, milestones: MILESTONES, mwc: MWC };
+    const listName = card.dataset.list;
+    const item = lists[listName][+card.dataset.idx];
     if (!item) return;
     modalReturn = card;
 
     let title, url = "";
-    if (card.dataset.list === "milestones") {
-      title = item.title;
+    if (listName === "milestones") {
+      title = T(item.title);
       url = item.link ? item.link.href : "";
       modalBody.innerHTML = msDetail(item);
+    } else if (listName === "mwc") {
+      title = item.client;
+      if (item.video) { url = "https://www.youtube.com/watch?v=" + item.video; modalBody.innerHTML = videoStage(item); }
+      else { url = SLIDES[item.slides].pdf; modalBody.innerHTML = slidesStage(item); }
     } else {
       title = item.client;
       url = item.url || "";
@@ -1482,6 +1503,8 @@
 
     const f = modalBody.querySelector("iframe.frame");
     if (f) f.addEventListener("load", () => modalBody.classList.add("loaded"));
+    const st = modalBody.querySelector(".slides-stage");
+    if (st) bindStage(st);
 
     modalTitle.textContent = title;
     if (url) { modalExt.href = url; modalExt.hidden = false; } else { modalExt.hidden = true; }
@@ -1502,73 +1525,73 @@
   }
 
   modalClose.addEventListener("click", closeModal);
-  document.addEventListener("keydown", (e) => { if (!modal.hidden && e.key === "Escape") closeModal(); });
+  document.addEventListener("keydown", (e) => {
+    if (modal.hidden) return;
+    if (e.key === "Escape") { closeModal(); return; }
+    const st = modalBody.querySelector(".slides-stage");
+    if (st && e.key === "ArrowRight") showStage(st, +st.dataset.i + 1);
+    else if (st && e.key === "ArrowLeft") showStage(st, +st.dataset.i - 1);
+  });
+
+  /* Porta una resposta a dalt de la conversa (deixant lloc al selector d'idioma en pantalles estretes) */
+  function scrollToMsg(el) {
+    const top = el.getBoundingClientRect().top - thread.getBoundingClientRect().top + thread.scrollTop;
+    const offset = innerWidth <= 1000 ? 56 : 8;
+    thread.scrollTo({ top: Math.max(0, top - offset), behavior: reduceMotion ? "auto" : "smooth" });
+  }
 
   /* ---------- Resposta segons l'acció ---------- */
-  async function respond(action, waUrl, opened, key) {
-    const { el, body } = addBot(action === "gigs" || action === "playground" || action === "milestones");   /* carrusels: sense l'etiqueta BONAFONT */
-    await wait(action === "gigs" || action === "milestones" || action === "mwc" || action === "playground" ? 900 : 700);
+  const CAROUSEL_ACTIONS = ["gigs", "playground", "milestones", "mwc"];   /* respostes amb carrusel: sense l'etiqueta BONAFONT */
 
-    if (action === "trends") {
-      body.innerHTML = "<p>Opening Bonafont Trends…</p>";
-      toBottom();
-      await wait(900);
-      location.href = TRENDS_URL;
-      return;
-    }
-
-    if (action === "link") {
-      body.innerHTML = "<p>" + PROMPTS[key].opening + "</p>";
-      toBottom();
-      await wait(900);
-      location.href = PROMPTS[key].url;
-      return;
-    }
-
-    if (action === "playground") {
+  /* Omple el contingut d'una resposta (també serveix per tornar-la a dibuixar en canviar d'idioma) */
+  function fillBot(entry, el, body) {
+    const a = entry.action;
+    if (a === "trends") { body.innerHTML = "<p>" + esc(T(UI.trendsOpening)) + "</p>"; return; }
+    if (a === "link") { body.innerHTML = "<p>" + esc(T(PROMPTS[entry.key].opening)) + "</p>"; return; }
+    if (a === "gigs") {
       el.classList.add("center");
-      body.innerHTML = "<p>Here are some of my web experiments.</p>" + feedHTML(PLAYGROUND, PLAYGROUND.length + " experiments", "playground");
-      bindFeed(body);
-      el.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "start" });
-      return;
+      body.innerHTML = "<p>" + esc(T(UI.gigsIntro)) + "</p>" + feedHTML(POSTS, T(UI.regionGigs), "gigs");
+      bindFeed(body); return;
     }
-
-    if (action === "mwc") {
+    if (a === "playground") {
       el.classList.add("center");
-      body.innerHTML = "<p>Here are my MWC tours, year by year.</p>" + mwcHTML();
-      bindFeed(body);
-      el.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "start" });
-      return;
+      body.innerHTML = "<p>" + esc(T(UI.pgIntro)) + "</p>" + feedHTML(PLAYGROUND, T(UI.regionPg), "playground");
+      bindFeed(body); return;
     }
-
-    if (action === "gigs") {
+    if (a === "mwc") {
       el.classList.add("center");
-      body.innerHTML = "<p>Here's the work I've been part of.</p>" + feedHTML(POSTS, POSTS.length + " projects", "gigs");
-      bindFeed(body);
-      el.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "start" });
-      await wait(700);
-      revealChips(AFTER_GIGS);   /* després del llistat: Offer a job / Ask for a job */
-      return;
+      body.innerHTML = "<p>" + esc(T(UI.mwcIntro)) + "</p>" + feedHTML(MWC, T(UI.regionMwc), "mwc");
+      bindFeed(body); return;
     }
-
-    if (action === "milestones") {
+    if (a === "milestones") {
       el.classList.add("center");
-      body.innerHTML = "<p>Here are the milestones that have marked my path, in chronological order.</p>" + milestonesHTML();
-      bindCarousels(body);
-      el.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "start" });
-      return;
+      body.innerHTML = "<p>" + esc(T(UI.msIntro)) + "</p>" + milestonesHTML();
+      bindCarousels(body); return;
     }
-
     /* whatsapp */
-    body.innerHTML = "<p>Opening WhatsApp with your message…</p>";
+    body.innerHTML = "<p>" + esc(T(UI.waOpening)) + "</p>";
     const p = document.createElement("p");
-    const a = document.createElement("a");
-    a.href = waUrl;
-    a.target = "_blank";
-    a.rel = "noopener";
-    a.textContent = opened ? "Didn't open? Tap here" : "Tap here to open WhatsApp";
-    p.appendChild(a);
+    const link = document.createElement("a");
+    link.href = entry.waUrl;
+    link.target = "_blank";
+    link.rel = "noopener";
+    link.textContent = T(entry.opened ? UI.waRetry : UI.waManual);
+    p.appendChild(link);
     body.appendChild(p);
+  }
+
+  async function respond(entry) {
+    const { el, body } = addBot(CAROUSEL_ACTIONS.indexOf(entry.action) >= 0);
+    await wait(CAROUSEL_ACTIONS.indexOf(entry.action) >= 0 ? 900 : 700);
+    fillBot(entry, el, body);
+
+    if (entry.action === "trends") { toBottom(); await wait(900); location.href = TRENDS_URL; return; }
+    if (entry.action === "link") { toBottom(); await wait(900); location.href = PROMPTS[entry.key].url; return; }
+    if (CAROUSEL_ACTIONS.indexOf(entry.action) >= 0) {
+      scrollToMsg(el);
+      if (entry.action === "gigs") { await wait(700); revealChips(AFTER_GIGS); }   /* després del llistat: Offer a job / Ask for a job */
+      return;
+    }
     toBottom();
   }
 
@@ -1589,13 +1612,63 @@
     }
 
     app.dataset.state = "chat";
+    LOG.push({ type: "user", key: key, text: text });
     addUser(text);
     ta.value = "";
     activeKey = null;
     resize();
     setActive(null);
     refresh();
-    respond(action, waUrl, opened, key);
+
+    const entry = { type: "bot", action: action, key: key, waUrl: waUrl, opened: opened };
+    LOG.push(entry);
+    respond(entry);
+  });
+
+  /* ---------- Canvi d'idioma ---------- */
+  function applyLang() {
+    document.documentElement.lang = lang;
+    ta.placeholder = T(UI.placeholder);
+    promptLabel.textContent = T(UI.message);
+    chipsEl.setAttribute("aria-label", T(UI.promptsAria));
+    extraEl.setAttribute("aria-label", T(UI.relatedAria));
+    thread.setAttribute("aria-label", T(UI.conversation));
+    langNav.setAttribute("aria-label", T(UI.langAria));
+    langNav.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.lang === lang)));
+    document.querySelectorAll(".dock .chip").forEach((c) => { c.textContent = T(PROMPTS[c.dataset.key].label); });
+    modalExt.setAttribute("aria-label", T(UI.openTab));
+    modalExt.title = T(UI.openTab);
+    modalClose.setAttribute("aria-label", T(UI.close));
+    refresh();
+  }
+
+  /* Torna a dibuixar la conversa en l'idioma actual (sense esperes ni animacions) */
+  function rebuildThread() {
+    inner.innerHTML = "";
+    LOG.forEach((entry) => {
+      if (entry.type === "user") { addUser(entry.key ? T(PROMPTS[entry.key].text) : entry.text, true); return; }
+      const { el, body } = addBot(CAROUSEL_ACTIONS.indexOf(entry.action) >= 0, true);
+      fillBot(entry, el, body);
+    });
+    thread.scrollTop = thread.scrollHeight;
+  }
+
+  function setLang(next) {
+    if (next === lang || LANGS.indexOf(next) < 0) return;
+    closeModal();
+    /* si el camp conté un prompt predefinit, es tradueix; el text lliure es deixa tal qual */
+    const k = typing ? activeKey : matchKey(ta.value);
+    clearInterval(timer);
+    typing = false;
+    lang = next;
+    try { localStorage.setItem("bonafont.lang", lang); } catch (e) { /* sense emmagatzematge */ }
+    if (k) { ta.value = T(PROMPTS[k].text); resize(); }
+    applyLang();
+    rebuildThread();
+  }
+  langNav.addEventListener("click", (e) => {
+    const b = e.target.closest("button[data-lang]");
+    if (b) setLang(b.dataset.lang);
   });
 
   /* ---- Imatges incrustades dels gigs (JPEG en base64) ---- */
@@ -1608,6 +1681,7 @@
     uoc: "data:image/jpeg;base64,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"
   };
 
+  applyLang();
   if (matchMedia("(hover: hover)").matches) ta.focus({ preventScroll: true });
 })();
 </script>
